@@ -10,29 +10,30 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
 <style>
   :root {
-    --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #566b90; --line: #d5e0f0;
+    --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #43567a; --edge: #7a8fb3; --line: #d5e0f0;
     --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
-    --pill: #1b4fb0; --pill-line: #1b4fb0; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
+    --pill: #1b4fb0; --pill-line: #143c88; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #a9bbd8; --line: #2c4166;
+      --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #b4c4de; --edge: #6d87b3; --line: #2c4166;
       --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
       --pill: #2f68d8; --pill-line: #cfe0ff; --no-tone: #223049; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 16px/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 1rem/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
   /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
   main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; overflow-x: clip; }
   main > :not(#list, #sea) { margin-inline: var(--side); }
   /* Un sol discreto con la versión en el centro. */
-  .app-version { position: absolute; top: .75rem; right: 0; width: 50px; height: 50px; margin-block: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 40%, transparent); font-size: .75rem; color: var(--on-sun); }
+  .app-version { position: absolute; top: .75rem; right: 0; width: 3.25rem; height: 3.25rem; margin-block: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 40%, transparent); font-size: .8rem; color: var(--on-sun); }
   h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
   h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; font-weight: 700; }
   h2 span { font-size: 1rem; font-weight: 500; }
   button, input, select, textarea { font: inherit; color: inherit; min-height: 44px; border-radius: 22px; border: 1px solid transparent; background: var(--field); padding: .5rem 1rem; }
+  input, select, textarea { border-color: var(--edge); }
   textarea { border-radius: 16px; }
   button { cursor: pointer; }
   button:disabled { opacity: .6; cursor: default; }
@@ -42,8 +43,8 @@
   label > * { color: var(--ink); font-size: 1rem; width: 100%; min-width: 0; }
   main > #login { width: min(22rem, 100% - 2.5rem); margin: 12vh auto 0; display: grid; gap: 1rem; }
 
-  #filters { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-  #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem .5rem; }
+  #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .75rem; }
+  #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.4rem, 100%), 1fr)); gap: .25rem .5rem; }
   #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
   #sort button { padding: .5rem .1rem; font-size: .875rem; }
   #sort button::before { content: attr(data-order); }
@@ -56,24 +57,27 @@
   /* Olas: cada franja asoma su borde superior sobre la anterior. */
   .band, #sea { position: relative; padding: .6rem var(--side) 1.9rem; }
   .band::before, #sea::before {
-    content: ""; position: absolute; inset: -21px -195px auto 0; height: 22px; animation: wave 14s linear infinite; background: inherit; pointer-events: none;
+    content: ""; position: absolute; inset: -21px 0 auto -195px; height: 22px; animation: wave 14s linear infinite; background: inherit; pointer-events: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x;
   }
   /* La ola mide 195px: al desplazarla justo eso, el bucle no se nota. Rápida = hay prioridad alta. */
-  @keyframes wave { to { transform: translateX(-195px); } }
+  @keyframes wave { to { transform: translateX(195px); } }
   .band.urgent::before { animation-duration: 2s; }
   /* Con fecha límite: la misma ola lisa, pero rompiendo. Avanza hacia donde cae la cresta y se encrespa. */
   .band.dated::before {
-    inset: -47px 0 auto -195px; height: 56px; transform-origin: bottom; animation: break 8s linear infinite, swell 1.6s ease-in-out infinite alternate;
+    inset: -47px 0 auto -195px; height: 56px; transform-origin: bottom; animation: wave 8s linear infinite, swell 1.6s ease-in-out infinite alternate;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 56'%3E%3Cpath d='M0 46C32 46 50 37 66 21C80 7 98 0 118 2C143 4 159 20 156 41C150 29 139 22 127 25C113 29 113 44 129 47C150 50 170 46 195 46V56H0Z'/%3E%3C/svg%3E") 0 0 / 195px 56px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 56'%3E%3Cpath d='M0 46C32 46 50 37 66 21C80 7 98 0 118 2C143 4 159 20 156 41C150 29 139 22 127 25C113 29 113 44 129 47C150 50 170 46 195 46V56H0Z'/%3E%3C/svg%3E") 0 0 / 195px 56px repeat-x;
   }
   .band.dated.urgent::before { animation-duration: 2s, .7s; }
-  @keyframes break { to { transform: translateX(195px); } }
   @keyframes swell { from { scale: 1 .8; } to { scale: 1 1.12; } }
   .band:has(+ .dated) { padding-bottom: 3.9rem; }
   .band.dated:first-child { margin-top: 2.9rem; }
   .band h2, .band ul { position: relative; z-index: 1; }
-  @media (prefers-reduced-motion: reduce) { .band.band::before, .band.dated.dated::before, #sea::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .band.band::before, .band.dated.dated::before, #sea::before { animation: none; }
+    #waves { display: none; }
+  }
+  main.calm :is(.band, #sea)::before { animation-play-state: paused !important; }
   #list { margin-top: 1.1rem; }
   .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
   @media (prefers-color-scheme: dark) {
@@ -91,16 +95,18 @@
 
   ul { list-style: none; margin: 0; padding: 0; }
   li { padding: .65rem 0; overflow-wrap: anywhere; }
-  .row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
-  .title { min-width: 0; }
-  .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .8rem; font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem .75rem; }
+  .title { flex: 1 1 8rem; min-width: 0; }
+  .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
   .due.late { font-weight: 700; }
   .chip { display: inline-block; padding: .1rem .65rem; border-radius: 12px; background: var(--tone); color: var(--tone-ink); font-weight: 700; }
-  .row + .chip { margin-top: .35rem; font-size: .8rem; }
+  .row + .chip { margin-top: .35rem; font-size: .85rem; }
 
+  #agent, #agent form { grid-template-columns: minmax(0, 1fr); }
+  h2 { overflow-wrap: anywhere; }
   #agent { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
   #agent form { display: grid; gap: .75rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
   #agent li + li { border-top: 1px solid var(--line); }
@@ -109,13 +115,14 @@
   #agent-message.error { color: var(--late); }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   #exit { text-align: center; font-size: .875rem; }
-  #exit button { background: none; text-decoration: underline; }
-  #exit :focus-visible { outline-color: #fff; }
+  #sea button { background: none; text-decoration: underline; }
+  #waves { align-self: center; font-size: .875rem; }
+  #sea :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.9.2</p>
+  <p class="app-version">V1.10.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -168,6 +175,7 @@
   </div>
   <div id="list"></div>
   <footer id="sea">
+    <button id="waves" type="button">Parar las olas</button>
     <div id="exit" hidden>
       <button id="logout" type="button">Salir</button>
       <div id="exit-confirm" role="group" aria-labelledby="exit-question" hidden>
@@ -362,7 +370,7 @@ function renderAgent() {
     li.append(actions);
     return li;
   };
-  const list = el("ul");
+  const list = plainList();
   for (const m of metas) {
     list.append(row("metacategories", m, m.name));
     for (const c of categories) if (c.metacategory_id === m.id) list.append(row("categories", c, `${m.name} › ${c.name}`));
@@ -446,6 +454,12 @@ function today(plusDays = 0) {
 }
 
 const categoryOf = (task) => categories.find((c) => c.id === task.category_id);
+// Safari no anuncia como lista las que no llevan viñetas, salvo que se le diga.
+function plainList() {
+  const list = el("ul");
+  list.setAttribute("role", "list");
+  return list;
+}
 const catTitle = (cat) => cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
 
 // Urgencia de cada categoría: primero las que vencen pronto (o ya vencieron), por fecha;
@@ -558,13 +572,13 @@ function render() {
       section.classList.toggle("dated", items.some((t) => t.due_date && !t.done));
       const heading = el("h2", `${catTitle(cat)} `);
       heading.append(el("span", String(items.length)));
-      const list = el("ul");
+      const list = plainList();
       list.append(...items.map((t) => renderTask(t, items)));
       section.append(heading, list);
       return section;
     });
   } else if (shown) {
-    const list = el("ul");
+    const list = plainList();
     list.append(...visible.map((t) => {
       const cat = byId.get(t.category_id);
       return renderTask(t, visible, paint(el("span", catTitle(cat), "chip"), cat?.metacategory_id, cat?.id));
@@ -657,6 +671,18 @@ $("sort").addEventListener("click", (event) => {
   const key = button.dataset.sort;
   sorts = sorts.includes(key) ? sorts.filter((s) => s !== key) : [...sorts, key];
   render();
+});
+// Quien se maree o se distraiga con el movimiento puede pararlo; se recuerda en este dispositivo.
+const CALM = "todoagent_calm";
+function setCalm(calm) {
+  document.querySelector("main").classList.toggle("calm", calm);
+  $("waves").textContent = calm ? "Mover las olas" : "Parar las olas";
+}
+setCalm(localStorage.getItem(CALM) === "1");
+$("waves").addEventListener("click", () => {
+  const calm = localStorage.getItem(CALM) !== "1";
+  localStorage.setItem(CALM, calm ? "1" : "0");
+  setCalm(calm);
 });
 // Al volver a la pestaña se recogen las tareas nuevas y se ordena otra vez por categoría (salvo al agente, que puede estar a medias).
 document.addEventListener("visibilitychange", () => {
