@@ -13,13 +13,13 @@
   :root {
     --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #43567a; --edge: #7a8fb3; --line: #d5e0f0;
     --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
-    --pill: #1b4fb0; --pill-line: #143c88; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
+    --pill: #1b4fb0; --pill-line: #143c88; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #b4c4de; --edge: #6d87b3; --line: #2c4166;
       --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
-      --pill: #2f68d8; --pill-line: #cfe0ff; --no-tone: #223049; --sun: #3b3a35; --on-sun: #f6e3a6;
+      --pill: #2f68d8; --pill-line: #cfe0ff; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
   * { box-sizing: border-box; }
@@ -90,9 +90,9 @@
   }
   main.calm :is(.band, #sea)::before, main.calm .band::after { animation-play-state: paused !important; }
   #list { margin-top: 1.1rem; }
-  .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
+  .band, .chip { --tone: var(--tone-light); --tone-ink: var(--ink-light); }
   @media (prefers-color-scheme: dark) {
-    .band, .chip { --tone: var(--tone-dark, var(--no-tone)); --tone-ink: var(--ink-dark, var(--ink)); }
+    .band, .chip { --tone: var(--tone-dark); --tone-ink: var(--ink-dark); }
   }
   .band { background: var(--tone); }
   .band h2, .band .notes, .band .due { color: var(--tone-ink); }
@@ -135,7 +135,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.16.0</p>
+  <p class="app-version">V1.16.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -393,9 +393,10 @@ function renderAgent() {
   fill(FORMS.categories.form.elements.metacategory_id, [["", "Elige una"], ...metas.map((m) => [String(m.id), m.name])]);
   fill(FORMS.tasks.form.elements.category_id, [["", "Sin categoría"],
     ...categories.map((c) => [String(c.id), `${metaName(c.metacategory_id)} › ${c.name}`]).sort((a, b) => a[1].localeCompare(b[1], "es"))]);
+  let index = 0; // el mismo degradado, de arriba abajo
   const row = (table, item, label) => {
     const li = el("li");
-    li.append(paint(el("span", label, "chip"), item.metacategory_id ?? item.id, item.metacategory_id ? item.id : undefined));
+    li.append(paintWave(el("span", label, "chip"), index++, metas.length + categories.length));
     const actions = el("div", null, "actions");
     actions.append(action("Editar", label, () => setMode(FORMS[table], item)), deleteAction(table, item.id, label));
     li.append(actions);
@@ -443,46 +444,7 @@ function fill(select, options) {
   select.value = options.some(([value]) => value === previous) ? previous : "";
 }
 
-// Colores automáticos de las etiquetas: una familia por metacategoría y un tono por categoría dentro de ella.
-// Las olas no los usan: su color depende solo del lugar que ocupan (ver paintWave).
-const HUES = [200, 35, 300, 150, 85, 252, 350, 120]; // turquesa, coral, lila, alga, arena, mar, rosa, lima
-// [claridad, intensidad] de cada tono, para el modo claro y para el oscuro
-const TONES = [[.96, .025], [.89, .055], [.93, .04], [.91, .05], [.85, .07]];
-const NIGHT = [[.27, .045], [.36, .07], [.31, .055], [.33, .06], [.40, .08]];
-let metaHue = new Map(), categoryTone = new Map();
-
-// Reparte huecos por orden de id: lo nuevo no cambia el color de lo que ya existía.
-// Solo se repite un hueco cuando ya están todos usados.
-function assign(items, size) {
-  const slots = new Map();
-  let used = new Set();
-  for (const { id } of [...items].sort((a, b) => a.id - b.id)) {
-    if (used.size === size) used = new Set();
-    let slot = id % size;
-    while (used.has(slot)) slot = (slot + 1) % size;
-    used.add(slot);
-    slots.set(id, slot);
-  }
-  return slots;
-}
-
-function assignColors() {
-  metaHue = assign(metas, HUES.length);
-  categoryTone = new Map(metas.flatMap((m) => [...assign(categories.filter((c) => c.metacategory_id === m.id), TONES.length)]));
-}
-
-function paint(node, metaId, categoryId) {
-  if (!metaHue.has(metaId)) return node; // sin categoría: gris
-  const hue = HUES[metaHue.get(metaId)];
-  const tone = categoryTone.get(categoryId) ?? 1;
-  node.style.setProperty("--tone-light", `oklch(${TONES[tone].join(" ")} ${hue})`);
-  node.style.setProperty("--tone-dark", `oklch(${NIGHT[tone].join(" ")} ${hue})`);
-  node.style.setProperty("--ink-light", `oklch(.36 .09 ${hue})`);
-  node.style.setProperty("--ink-dark", `oklch(.91 .05 ${hue})`);
-  return node;
-}
-
-// Olas: de la orilla turquesa (arriba) al azul hondo (abajo), en pasos iguales sean cuantas sean.
+// Olas y etiquetas: de la orilla turquesa (arriba) al azul hondo (abajo), en pasos iguales sean cuantas sean.
 function paintWave(node, index, total) {
   const depth = (index + 1) / (total + 1);
   const mix = (from, to) => (from + (to - from) * depth).toFixed(3);
@@ -628,6 +590,8 @@ function render() {
     return !category || (cat ? String(cat.id) : NONE) === category;
   }).sort(completed ? byCompletion : byAll);
   const shown = visible.length;
+  // Cada etiqueta lleva el color que tiene la ola de su categoría.
+  const waves = [...new Set([...visible].sort(COMPARE.category).map((t) => byId.get(t.category_id)))];
   let sections = [];
   if (sorts[0] === "category" && !completed) {
     const groups = new Map();
@@ -651,7 +615,7 @@ function render() {
     const list = plainList();
     list.append(...visible.map((t) => {
       const cat = byId.get(t.category_id);
-      return renderTask(t, visible, paint(el("span", catTitle(cat), "chip"), cat?.metacategory_id, cat?.id));
+      return renderTask(t, visible, paintWave(el("span", catTitle(cat), "chip"), waves.indexOf(cat), waves.length));
     }));
     const section = el("section", null, "band plain");
     section.append(list);
@@ -689,7 +653,6 @@ async function load({ quiet = false } = {}) {
     isAgent = members[0]?.role === "agent";
     setChat(members[0]?.agent_whatsapp);
     metas = m; categories = c; tasks = t; suggestions = s;
-    assignColors();
     render();
     painted = fresh;
     if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);

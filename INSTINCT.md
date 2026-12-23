@@ -31,7 +31,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 
 - Los asigna sola la web; no tienes que elegirlos.
 - **Olas:** van de turquesa arriba a azul abajo según su posición. El color no indica la categoría: léela en el título.
-- **Etiquetas:** una familia por metacategoría y un tono por categoría.
+- **Etiquetas:** en la lista de tareas, el mismo color que la ola de su categoría.
 
 ## Buzón de sugerencias
 
