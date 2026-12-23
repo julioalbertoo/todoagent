@@ -115,7 +115,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.9.0</p>
+  <p class="app-version">V1.9.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -200,7 +200,8 @@ class SessionError extends Error {}
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
 let metas = [], categories = [], tasks = [];
-let sorts = ["category", "priority"]; // criterios pulsados: manda el primero que se pulsó
+const DEFAULT_SORTS = ["category", "priority"];
+let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
 function saveSession(data) {
@@ -620,6 +621,7 @@ function logout() {
   isAgent = false;
   $("agent").hidden = true;
   $("state").value = "false";
+  sorts = DEFAULT_SORTS;
   Object.values(FORMS).forEach((entry) => setMode(entry));
   tell("");
   show(false);
@@ -656,8 +658,12 @@ $("sort").addEventListener("click", (event) => {
   sorts = sorts.includes(key) ? sorts.filter((s) => s !== key) : [...sorts, key];
   render();
 });
-// Al volver a la pestaña se recogen las tareas nuevas del agente.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && session) load(); });
+// Al volver a la pestaña se recogen las tareas nuevas y se ordena otra vez por categoría (salvo al agente, que puede estar a medias).
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !session) return;
+  if (!isAgent) sorts = DEFAULT_SORTS;
+  load();
+});
 
 if (session) load(); else show(false);
 </script>
