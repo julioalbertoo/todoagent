@@ -135,7 +135,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.15.0</p>
+  <p class="app-version">V1.16.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -443,7 +443,8 @@ function fill(select, options) {
   select.value = options.some(([value]) => value === previous) ? previous : "";
 }
 
-// Colores automáticos: una familia por metacategoría y un tono por categoría dentro de ella.
+// Colores automáticos de las etiquetas: una familia por metacategoría y un tono por categoría dentro de ella.
+// Las olas no los usan: su color depende solo del lugar que ocupan (ver paintWave).
 const HUES = [200, 35, 300, 150, 85, 252, 350, 120]; // turquesa, coral, lila, alga, arena, mar, rosa, lima
 // [claridad, intensidad] de cada tono, para el modo claro y para el oscuro
 const TONES = [[.96, .025], [.89, .055], [.93, .04], [.91, .05], [.85, .07]];
@@ -478,6 +479,19 @@ function paint(node, metaId, categoryId) {
   node.style.setProperty("--tone-dark", `oklch(${NIGHT[tone].join(" ")} ${hue})`);
   node.style.setProperty("--ink-light", `oklch(.36 .09 ${hue})`);
   node.style.setProperty("--ink-dark", `oklch(.91 .05 ${hue})`);
+  return node;
+}
+
+// Olas: de la orilla turquesa (arriba) al azul hondo (abajo), en pasos iguales sean cuantas sean.
+function paintWave(node, index, total) {
+  const depth = (index + 1) / (total + 1);
+  const mix = (from, to) => (from + (to - from) * depth).toFixed(3);
+  const hue = mix(185, 262);
+  node.style.setProperty("--tone-light", `oklch(${mix(.97, .74)} ${mix(.035, .1)} ${hue})`);
+  // De noche el turquesa oscuro parece verde: se empieza más cerca del azul.
+  node.style.setProperty("--tone-dark", `oklch(${mix(.27, .42)} ${mix(.045, .12)} ${mix(212, 260)})`);
+  node.style.setProperty("--ink-light", `oklch(.3 .08 ${hue})`);
+  node.style.setProperty("--ink-dark", `oklch(.93 .04 ${mix(212, 260)})`);
   return node;
 }
 
@@ -622,8 +636,8 @@ function render() {
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat).push(task);
     }
-    sections = [...groups].map(([cat, items]) => {
-      const section = paint(el("section", null, "band"), cat?.metacategory_id, cat?.id);
+    sections = [...groups].map(([cat, items], index) => {
+      const section = paintWave(el("section", null, "band"), index, groups.size);
       section.classList.toggle("urgent", items.some((t) => t.priority === 1 && !t.done));
       section.classList.toggle("dated", items.some((t) => t.due_date && !t.done));
       const heading = el("h2", `${catTitle(cat)} `);

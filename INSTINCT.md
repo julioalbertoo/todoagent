@@ -29,7 +29,9 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 
 ## Colores
 
-- Los asigna sola la web: una familia por metacategoría y un tono por categoría. No tienes que elegirlos.
+- Los asigna sola la web; no tienes que elegirlos.
+- **Olas:** van de turquesa arriba a azul abajo según su posición. El color no indica la categoría: léela en el título.
+- **Etiquetas:** una familia por metacategoría y un tono por categoría.
 
 ## Buzón de sugerencias
 

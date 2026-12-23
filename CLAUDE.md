@@ -30,5 +30,6 @@
 - Cada categoría es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir".
 - La ola de una categoría va rápida si tiene alguna tarea pendiente de prioridad alta; el resto, despacio. Si alguna tarea pendiente tiene fecha límite, su ola rompe, con la cresta cayendo y otra ola suave y translúcida detrás (clase `dated`); siempre silueta lisa, sin espuma ni trazos. Todas avanzan hacia la derecha. Sin movimiento si el dispositivo pide reducirlo.
 - Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas; baja, solo contorno azul.
-- Cada metacategoría tiene una familia de color y cada categoría un tono. Debe leerse bien en modo claro y oscuro.
+- El color de cada ola depende de su posición, no de su categoría: de turquesa claro arriba a azul hondo abajo, en pasos suaves y sin saltos. Solo azules y turquesas.
+- En las etiquetas (lista sin agrupar), cada metacategoría tiene una familia de color y cada categoría un tono. Debe leerse bien en modo claro y oscuro.
 - Accesibilidad: textos con contraste de al menos 4,5:1 en todos los tonos, campos con borde de 3:1, botones de 44px, letra al 200 % sin cortes, y "Parar las olas" siempre disponible. Lo que dicen las olas tiene que estar también escrito.
