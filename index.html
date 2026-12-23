@@ -97,8 +97,6 @@
   .band { background: var(--tone); }
   .band h2, .band .notes, .band .due { color: var(--tone-ink); }
   .band li + li { border-top: 1px solid color-mix(in srgb, var(--tone-ink) 18%, transparent); }
-  .band.plain { --tone: var(--bg); --tone-ink: var(--muted); padding-top: 0; }
-  .band.plain::before { content: none; }
   #sea { flex: 1; min-height: 9rem; margin-top: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); background: var(--sea); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
   #login:not([hidden]) ~ #sea { flex: none; min-height: 24vh; }
 
@@ -116,6 +114,7 @@
   .due.late { width: fit-content; margin-top: .35rem; padding: .1rem .65rem; border-radius: 12px; }
   .chip { display: inline-block; padding: .1rem .65rem; border-radius: 12px; background: var(--tone); color: var(--tone-ink); font-weight: 700; }
   .row + .chip { margin-top: .35rem; font-size: .85rem; }
+  .band .chip { border: 1px solid color-mix(in srgb, var(--tone-ink) 35%, transparent); } /* se distingue aunque coincida con el color de su ola */
 
   #agent, #agent form { grid-template-columns: minmax(0, 1fr); }
   h2 { overflow-wrap: anywhere; }
@@ -136,7 +135,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.17.1</p>
+  <p class="app-version">V1.18.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -513,6 +512,14 @@ const COMPARE = {
   priority: (a, b) => a.priority - b.priority,
   date: (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"),
 };
+// Título de la ola en la que cae cada tarea, según el primer botón pulsado.
+const WAVE = {
+  category: (task) => catTitle(categoryOf(task)),
+  priority: (task) => ["Prioridad alta", "Prioridad media", "Prioridad baja"][task.priority - 1],
+  date: ({ due_date: due }) => !due ? "Sin fecha límite" : due < today() ? "Vencidas" : due === today() ? "Vencen hoy" : "Vencen más adelante",
+  none: () => "Sin agrupar",
+  completed: () => "Más recientes primero",
+};
 // Con Categoría pulsada, la prioridad alta va siempre arriba dentro de cada una, aunque Prioridad no esté pulsada.
 const criteria = () => sorts.includes("category") && !sorts.includes("priority") ? [...sorts, "priority"] : sorts;
 const bySorts = (a, b) => criteria().reduce((result, key) => result || COMPARE[key](a, b), 0);
@@ -600,35 +607,28 @@ function render() {
   const shown = visible.length;
   // Cada etiqueta lleva el color que tiene la ola de su categoría.
   const waves = [...new Set([...visible].sort(COMPARE.category).map((t) => byId.get(t.category_id)))];
-  let sections = [];
-  if (sorts[0] === "category" && !completed) {
-    const groups = new Map();
-    for (const task of visible) {
-      const cat = byId.get(task.category_id);
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat).push(task);
-    }
-    sections = [...groups].map(([cat, items], index) => {
-      const section = paintWave(el("section", null, "band"), index, groups.size);
-      section.classList.toggle("urgent", items.some((t) => t.priority === 1 && !t.done));
-      section.classList.toggle("dated", items.some((t) => t.due_date && !t.done));
-      const heading = el("h2", `${catTitle(cat)} `);
-      heading.append(el("span", String(items.length)));
-      const list = plainList();
-      list.append(...items.map((t) => renderTask(t, items)));
-      section.append(heading, list);
-      return section;
-    });
-  } else if (shown) {
-    const list = plainList();
-    list.append(...visible.map((t) => {
-      const cat = byId.get(t.category_id);
-      return renderTask(t, visible, paintWave(el("span", catTitle(cat), "chip"), waves.indexOf(cat), waves.length));
-    }));
-    const section = el("section", null, "band plain");
-    section.append(list);
-    sections = [section];
+  const chip = (task) => {
+    const cat = byId.get(task.category_id);
+    return paintWave(el("span", catTitle(cat), "chip"), waves.indexOf(cat), waves.length);
+  };
+  const by = completed ? "completed" : sorts[0] ?? "none";
+  const groups = new Map(); // salen ya en orden, porque las tareas están ordenadas por ese mismo criterio
+  for (const task of visible) {
+    const title = WAVE[by](task);
+    if (!groups.has(title)) groups.set(title, []);
+    groups.get(title).push(task);
   }
+  const sections = [...groups].map(([title, items], index) => {
+    const section = paintWave(el("section", null, "band"), index, groups.size);
+    section.classList.toggle("urgent", items.some((t) => t.priority === 1 && !t.done));
+    section.classList.toggle("dated", items.some((t) => t.due_date && !t.done));
+    const heading = el("h2", `${title} `);
+    heading.append(el("span", String(items.length)));
+    const list = plainList();
+    list.append(...items.map((t) => renderTask(t, items, by === "category" ? null : chip(t))));
+    section.append(heading, list);
+    return section;
+  });
   $("list").replaceChildren(...sections);
   const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);

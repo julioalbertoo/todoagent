@@ -24,6 +24,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
 - **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
 - **Ordenar:** los botones "Ordenar por" (Categoría, Prioridad, Fecha límite) se activan y desactivan, y se pueden combinar. Con Categoría, salen antes las categorías con una fecha límite vencida o en los próximos 7 días y, después, las que tienen más tareas de prioridad alta; dentro de cada categoría, las tareas van de prioridad alta a baja, aunque Prioridad no esté activada. **Subir** y **Bajar** mueven una tarea entre las que empatan en los botones activados (con Categoría, también deben tener la misma prioridad). Para ordenar libremente toda la lista, desactiva los tres.
+- **Olas al ordenar:** el primer botón activado decide cómo se agrupa la lista. Categoría: una ola por categoría. Prioridad: alta, media y baja. Fecha límite: vencidas, vencen hoy, vencen más adelante y sin fecha límite. Solo salen las olas que tienen tareas. Sin ningún botón activado, o en las completadas, todo va en una sola ola.
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
 
@@ -31,7 +32,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 
 - Los asigna sola la web; no tienes que elegirlos.
 - **Olas:** van de turquesa arriba a azul abajo según su posición. El color no indica la categoría: léela en el título.
-- **Etiquetas:** en la lista de tareas, el mismo color que la ola de su categoría.
+- **Etiquetas:** cuando la lista no se agrupa por categoría, cada tarea lleva la de la suya, con el mismo color que la ola de su categoría.
 
 ## Buzón de sugerencias
 
