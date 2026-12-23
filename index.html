@@ -12,13 +12,13 @@
 <style>
   :root {
     --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #43567a; --edge: #7a8fb3; --line: #d5e0f0;
-    --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
+    --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f;
     --pill: #1b4fb0; --pill-line: #143c88; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #b4c4de; --edge: #6d87b3; --line: #2c4166;
-      --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
+      --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c;
       --pill: #2f68d8; --pill-line: #cfe0ff; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
@@ -96,11 +96,9 @@
   }
   .band { background: var(--tone); }
   .band h2, .band .notes, .band .due { color: var(--tone-ink); }
-  .band .due.late { color: var(--late-band); }
   .band li + li { border-top: 1px solid color-mix(in srgb, var(--tone-ink) 18%, transparent); }
   .band.plain { --tone: var(--bg); --tone-ink: var(--muted); padding-top: 0; }
   .band.plain::before { content: none; }
-  .band.plain .due.late { color: var(--late); }
   #sea { flex: 1; min-height: 9rem; margin-top: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); background: var(--sea); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
   #login:not([hidden]) ~ #sea { flex: none; min-height: 24vh; }
 
@@ -108,11 +106,14 @@
   li { padding: .65rem 0; overflow-wrap: anywhere; }
   .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem .75rem; }
   .title { flex: 1 1 8rem; min-width: 0; }
+  .pills { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
   .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
-  .due.late { font-weight: 700; }
+  /* Lo que vence hoy o ya venció va del amarillo del sol, igual de día que de noche. */
+  .priority.today, .band .due.late { background: #ffd978; border-color: #ffd978; color: #1a3566; font-weight: 700; }
+  .due.late { width: fit-content; margin-top: .35rem; padding: .1rem .65rem; border-radius: 12px; }
   .chip { display: inline-block; padding: .1rem .65rem; border-radius: 12px; background: var(--tone); color: var(--tone-ink); font-weight: 700; }
   .row + .chip { margin-top: .35rem; font-size: .85rem; }
 
@@ -135,7 +136,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.16.1</p>
+  <p class="app-version">V1.17.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -531,18 +532,22 @@ function renderTask(task, items, chip) {
   const li = el("li");
   const row = el("div", null, "row");
   row.append(el("span", task.title, "title"));
-  if (task.priority === 1) row.append(el("span", "Prioridad alta", "priority high"));
-  if (task.priority === 3) row.append(el("span", "Prioridad baja", "priority"));
+  const pills = el("div", null, "pills");
+  const dueToday = !task.done && task.due_date === today();
+  if (task.priority === 1) pills.append(el("span", "Prioridad alta", "priority high"));
+  if (task.priority === 3) pills.append(el("span", "Prioridad baja", "priority"));
+  if (dueToday) pills.append(el("span", "Vence hoy", "priority today"));
+  if (pills.childElementCount) row.append(pills);
   li.append(row);
   if (chip) li.append(chip);
   if (task.notes) li.append(el("p", task.notes, "notes"));
   if (task.done && task.completed_at) li.append(el("span", `Completada el ${longDate(new Date(task.completed_at))}`, "due"));
-  if (task.due_date) {
+  if (task.due_date && !dueToday) {
     const [y, m, d] = task.due_date.split("-").map(Number);
     const date = longDate(new Date(y, m - 1, d));
     const late = !task.done && task.due_date < today();
-    const text = late ? `Venció el ${date}` : !task.done && task.due_date === today() ? "Vence hoy" : `Fecha límite: ${date}`;
-    li.append(el("span", text, !task.done && task.due_date <= today() ? "due late" : "due"));
+    const text = late ? `Venció el ${date}` : `Fecha límite: ${date}`;
+    li.append(el("span", text, late ? "due late" : "due"));
   }
   if (isAgent) {
     const actions = el("div", null, "actions");
