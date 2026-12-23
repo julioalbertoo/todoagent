@@ -10,7 +10,8 @@ Lista de tareas que **escribe un agente (Instinct)** y **tú solo consultas**. E
 Usa el esquema `todoagent` del proyecto Supabase de Muscledex.
 
 - `metacategories` → `categories` → `tasks`
-- `members`: quién puede entrar y con qué papel: `agent` (lee y escribe) o `viewer` (solo lee).
+- `members`: quién puede entrar y con qué papel: `agent` (lee y escribe) o `viewer` (solo lee). Cada agente entra con su propio usuario y tiene su nombre en `agent_name`.
+- `tasks.created_by` y `tasks.updated_by`: qué agente creó la tarea y cuál hizo el último cambio. Los rellena la base de datos, no la web.
 
 Los permisos los aplica la base de datos (RLS), no la web. Las contraseñas las guarda cifradas Supabase Auth; no van en este repositorio.
 

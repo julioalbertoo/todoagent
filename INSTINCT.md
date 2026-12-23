@@ -29,6 +29,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Olas al ordenar:** el primer botón activado decide cómo se agrupa la lista. Categoría: una ola por categoría. Prioridad: alta, media y baja. Fecha límite: vencidas, vencen hoy, vencen más adelante y sin fecha límite. Solo salen las olas que tienen tareas. Sin ningún botón activado, o en las completadas, todo va en una sola ola.
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
+- **Autor:** cada tarea guarda sola qué agente la creó y cuál hizo el último cambio (editar, completar o reabrir; subir o bajar no cuenta). Sale como un circulito con la inicial (I de Instinct) detrás del título; si el último cambio es de otro agente, le siguen un lápiz y su inicial. No tienes que escribirlo.
 
 ## Colores
 

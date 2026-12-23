@@ -13,6 +13,7 @@
 ## Reglas
 
 - Solo Instinct crea y edita tareas, categorías y metacategorías. Los formularios de la web solo se muestran a su usuario (papel `agent`); para el resto es de solo lectura.
+- Cada tarea guarda qué agente la creó y cuál hizo el último cambio (`created_by`, `updated_by`). Lo pone un disparador a partir de `members.agent_name`: cada agente necesita su propio usuario con nombre.
 - Instinct navega la web como una persona: usa etiquetas claras y nada de ventanas emergentes (`alert`, `confirm`, `prompt`).
 - El repositorio es público: nunca guardes aquí contraseñas, correos personales ni teléfonos. El WhatsApp de Instinct está en `todoagent.members.agent_whatsapp`.
 - El proyecto Supabase es compartido con otras apps: toca solo el esquema `todoagent`.
@@ -31,6 +32,7 @@
 - Cada grupo es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir" y, abajo del todo, "Más", que abre el buscador y, a Instinct, también los atajos "Hoy" y "Mañana". Empieza cerrado.
 - La ola de un grupo va rápida si tiene alguna tarea pendiente de prioridad alta; el resto, despacio. Si alguna tarea pendiente tiene fecha límite, su ola rompe, con la cresta cayendo y otra ola suave y translúcida detrás (clase `dated`); siempre silueta lisa, sin espuma ni trazos. Todas avanzan hacia la derecha. Sin movimiento si el dispositivo pide reducirlo.
 - Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas; baja, solo contorno azul.
+- El autor de cada tarea es un circulito discreto con la inicial del agente, detrás del título; si el último cambio es de otro, un lápiz y su inicial. El nombre completo va en `title` y `aria-label`.
 - "Vence hoy" es una etiqueta a la derecha, junto a la de prioridad. Lo que vence hoy o ya venció va en amarillo sol con letras azul marino; nada de marrones ni rojos.
 - El color de cada ola depende de su posición, no de su categoría: de turquesa claro arriba a azul hondo abajo, en pasos suaves y sin saltos. Solo azules y turquesas.
 - Las etiquetas de categoría (siempre que no se agrupe por categoría) llevan el mismo color que la ola de su categoría. Debe leerse bien en modo claro y oscuro.

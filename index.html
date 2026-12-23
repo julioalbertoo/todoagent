@@ -109,6 +109,8 @@
   .pills { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
   .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
+  .author { display: inline-flex; align-items: center; gap: .2rem; margin-left: .2rem; vertical-align: middle; color: var(--tone-ink); font-size: .75rem; }
+  .author span { display: grid; place-items: center; width: 1.5em; height: 1.5em; border: 1px solid currentColor; border-radius: 50%; line-height: 1; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
   /* Lo que vence hoy o ya venció va del amarillo del sol, igual de día que de noche. */
@@ -139,7 +141,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.20.0</p>
+  <p class="app-version">V1.21.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -574,11 +576,26 @@ function movedPosition(task, items, step) {
   return after ? (next.position + after.position) / 2 : next.position + step;
 }
 
+// Circulito con la inicial del agente que la creó y, si el último cambio es de otro, un lápiz y la suya.
+// Los nombres los pone la base de datos según quién haya entrado.
+function authorMark({ created_by: creator, updated_by: editor }) {
+  const other = editor && editor !== creator;
+  const mark = el("span", null, "author");
+  mark.setAttribute("role", "img");
+  mark.title = [creator && `Creada por ${creator}`, other && `Último cambio de ${editor}`].filter(Boolean).join(". ");
+  mark.setAttribute("aria-label", mark.title);
+  if (creator) mark.append(el("span", creator.trim()[0].toUpperCase()));
+  if (other) mark.append("✎", el("span", editor.trim()[0].toUpperCase()));
+  return mark;
+}
+
 // items: las tareas que se ven en su mismo bloque, ya ordenadas. chip: etiqueta de categoría, si hace falta.
 function renderTask(task, items, chip) {
   const li = el("li");
   const row = el("div", null, "row");
-  row.append(el("span", task.title, "title"));
+  const title = el("span", task.title, "title");
+  if (task.created_by || task.updated_by) title.append(" ", authorMark(task));
+  row.append(title);
   const pills = el("div", null, "pills");
   const dueToday = !task.done && task.due_date === today();
   if (task.priority === 1) pills.append(el("span", "Prioridad alta", "priority high"));
@@ -697,7 +714,7 @@ async function load({ quiet = false } = {}) {
       getAll("members?select=role,agent_whatsapp&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
-      getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
+      getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position,created_by,updated_by&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     const s = members[0]?.role === "agent"
       ? await getAll("suggestions?select=id,title,reason,status,reply&order=created_at.desc,id.desc") : [];
