@@ -28,7 +28,7 @@
 
 - Mediterráneo, minimalista y pastel; el azul cobalto es el único color intenso. Cabecera discreta, con un sol pálido arriba a la derecha y la versión en su centro.
 - Toda lista va en olas. El primer botón de "Ordenar por" decide los grupos: por categoría, por prioridad (alta, media, baja) o por fecha límite (vencidas, hoy, más adelante, sin fecha). Sin botones, y en las completadas, una sola ola.
-- Cada grupo es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir".
+- Cada grupo es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir" y, abajo del todo, "Más", que abre el buscador y, a Instinct, también los atajos "Hoy" y "Mañana". Empieza cerrado.
 - La ola de un grupo va rápida si tiene alguna tarea pendiente de prioridad alta; el resto, despacio. Si alguna tarea pendiente tiene fecha límite, su ola rompe, con la cresta cayendo y otra ola suave y translúcida detrás (clase `dated`); siempre silueta lisa, sin espuma ni trazos. Todas avanzan hacia la derecha. Sin movimiento si el dispositivo pide reducirlo.
 - Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas; baja, solo contorno azul.
 - "Vence hoy" es una etiqueta a la derecha, junto a la de prioridad. Lo que vence hoy o ya venció va en amarillo sol con letras azul marino; nada de marrones ni rojos.

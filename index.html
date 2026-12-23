@@ -45,7 +45,7 @@
   main > #login { width: min(22rem, 100% - 2.5rem); margin: 12vh auto 0; display: grid; gap: 1rem; }
 
   #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, 40%), 100%), 1fr)); gap: .75rem; }
-  #filters label:has(#search) { grid-column: 1 / -1; }
+  #search-box { grid-column: 1 / -1; }
   #search { appearance: none; }
   #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(5.4rem, 28%), 100%), 1fr)); gap: .25rem .5rem; }
   #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
@@ -133,13 +133,13 @@
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
   #chat { position: fixed; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--card); color: var(--accent); }
-  #completed, #waves { align-self: center; font-size: .875rem; }
+  #completed, #waves, #more { align-self: center; font-size: .875rem; }
   #sea :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.19.0</p>
+  <p class="app-version">V1.20.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -158,7 +158,7 @@
         <label>Categoría de la tarea<select name="category_id"></select></label>
         <label>Prioridad de la tarea<select name="priority"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select></label>
         <label>Fecha límite (opcional)<input name="due_date" type="date"></label>
-        <div id="due-shortcuts" class="actions" role="group" aria-label="Atajos para la fecha límite">
+        <div id="due-shortcuts" hidden class="actions" role="group" aria-label="Atajos para la fecha límite">
           <button type="button" data-days="0">Hoy</button>
           <button type="button" data-days="1">Mañana</button>
         </div>
@@ -189,7 +189,7 @@
       <label>Tareas que se muestran<select id="state"><option value="false">Pendientes</option><option value="true">Completadas</option></select></label>
     </section>
     <div id="filters">
-      <label>Buscar por título<input id="search" type="search" autocomplete="off" enterkeyhint="search"></label>
+      <label id="search-box" hidden>Buscar por título<input id="search" type="search" autocomplete="off" enterkeyhint="search"></label>
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
       <div id="sort" role="group" aria-labelledby="sort-label">
@@ -222,6 +222,7 @@
         <button id="exit-no" type="button">Cancelar</button>
       </div>
     </div>
+    <button id="more" type="button" aria-expanded="false" aria-controls="search-box due-shortcuts" hidden>Más: buscar tarea</button>
   </footer>
 </main>
 
@@ -249,6 +250,7 @@ let metas = [], categories = [], tasks = [];
 const DEFAULT_SORTS = ["category"];
 let suggestions = []; // buzón de mejoras: solo lo carga el agente
 let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
+let expanded = false; // "Más" abre el buscador y, a Instinct, también los atajos de fecha
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
 function saveSession(data) {
@@ -461,7 +463,16 @@ function show(loggedIn) {
   $("completed").hidden = !loggedIn || isAgent; // Instinct tiene su propio desplegable
   if ($("exit").hidden === loggedIn) askExit(false);
   $("exit").hidden = !loggedIn;
+  showMore();
   if (!loggedIn) $("list").replaceChildren();
+}
+
+function showMore() {
+  $("search-box").hidden = $("due-shortcuts").hidden = !expanded;
+  $("more").hidden = !session;
+  $("more").setAttribute("aria-expanded", expanded);
+  const what = isAgent ? "buscador y atajos de fecha" : "buscar tarea";
+  $("more").textContent = expanded ? "Menos" : `Más: ${what}`;
 }
 
 function fill(select, options) {
@@ -622,6 +633,7 @@ function render() {
   $("completed").textContent = completed ? "Volver a las pendientes" : "Ver tareas completadas";
   $("back").hidden = isAgent || !completed;
   $("sort").hidden = completed; // las completadas van siempre de la más reciente a la más antigua
+  showMore();
   renderSorts();
   renderFilters();
   renderAgent();
@@ -734,6 +746,7 @@ function logout() {
   $("agent").hidden = true;
   $("state").value = "false";
   $("search").value = "";
+  expanded = false;
   sorts = DEFAULT_SORTS;
   Object.values(FORMS).forEach((entry) => setMode(entry));
   tell("");
@@ -773,6 +786,19 @@ function toggleCompleted() {
 $("completed").addEventListener("click", toggleCompleted);
 $("back").addEventListener("click", toggleCompleted);
 $("search").addEventListener("input", render);
+// El buscador se abre arriba, junto a la lista que filtra. Al cerrarlo se vacía, para no dejar tareas escondidas.
+$("more").addEventListener("click", () => {
+  expanded = !expanded;
+  if (expanded) {
+    showMore();
+    $("search-box").scrollIntoView({ block: "center" });
+    $("search").focus({ preventScroll: true });
+  } else {
+    $("search").value = "";
+    render();
+    $("more").focus();
+  }
+});
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
 $("sort").addEventListener("click", (event) => {

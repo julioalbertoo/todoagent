@@ -14,14 +14,15 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 2. **Mirar qué existe:** en "Metacategorías y categorías existentes". Reutiliza las que haya antes de crear otras.
 3. **Crear metacategoría:** formulario "Nueva metacategoría" → **Crear metacategoría**.
 4. **Crear categoría:** formulario "Nueva categoría", elige su metacategoría → **Crear categoría**.
-5. **Crear tarea:** formulario "Nueva tarea", con título, categoría, prioridad (alta, media o baja) y, si hace falta, fecha límite y notas → **Crear tarea**. Antes, búscala por su título para no duplicarla. Para la fecha, los botones **Hoy** y **Mañana** rellenan el campo; debajo se lee la fecha elegida con palabras: compruébala antes de guardar.
+5. **Crear tarea:** formulario "Nueva tarea", con título, categoría, prioridad (alta, media o baja) y, si hace falta, fecha límite y notas → **Crear tarea**. Antes, búscala por su título para no duplicarla. Para la fecha, los botones **Hoy** y **Mañana** (salen al pulsar **Más**) rellenan el campo; debajo se lee la fecha elegida con palabras: compruébala antes de guardar.
 6. **Comprobar:** arriba de los formularios sale un mensaje, por ejemplo "Creada la tarea: Comprar leche". Si sale un error, no se ha guardado.
 
 ## Cambiar algo
 
 - **Completar:** botón **Completar** de la tarea. Una tarea terminada se completa, no se borra: así el usuario la ve en sus completadas, con la fecha. Complétala en cuanto esté hecha, porque la fecha se guarda sola en ese momento.
 - **Reabrir:** en "Tareas que se muestran", elige **Completadas** y pulsa **Reabrir**.
-- **Buscar:** escribe palabras del título en "Buscar por título"; la lista se filtra sola. Dan igual las mayúsculas, las tildes y el orden: "recoger libro" encuentra "Recoger el libro de la biblioteca". Solo busca en las tareas que se muestran (pendientes o completadas) y dentro de la metacategoría y categoría elegidas; para buscar en todas, déjalas en "Todas". Al terminar, vacía el campo para volver a ver la lista entera.
+- **Más:** el botón "Más: buscador y atajos de fecha", abajo del todo, abre el buscador y los botones **Hoy** y **Mañana**. Púlsalo una vez al entrar: siguen abiertos hasta que pulses **Menos**, recargues la página o salgas.
+- **Buscar:** pulsa **Más** y escribe palabras del título en "Buscar por título"; la lista se filtra sola. Dan igual las mayúsculas, las tildes y el orden: "recoger libro" encuentra "Recoger el libro de la biblioteca". Solo busca en las tareas que se muestran (pendientes o completadas) y dentro de la metacategoría y categoría elegidas; para buscar en todas, déjalas en "Todas". Al terminar, vacía el campo para volver a ver la lista entera.
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
 - **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
 - **Ordenar:** los botones "Ordenar por" (Categoría, Prioridad, Fecha límite) se activan y desactivan, y se pueden combinar. Con Categoría, salen antes las categorías con una fecha límite vencida o en los próximos 7 días y, después, las que tienen más tareas de prioridad alta; dentro de cada categoría, las tareas van de prioridad alta a baja, aunque Prioridad no esté activada. **Subir** y **Bajar** mueven una tarea entre las que empatan en los botones activados (con Categoría, también deben tener la misma prioridad). Para ordenar libremente toda la lista, desactiva los tres.
