@@ -12,13 +12,13 @@
   :root {
     --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #566b90; --line: #d5e0f0;
     --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
-    --pill: #ffdc62; --on-pill: #4d3c00; --no-tone: #e8edf4;
+    --pill: #ffdc62; --on-pill: #4d3c00; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #a9bbd8; --line: #2c4166;
       --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
-      --pill: #f3d674; --on-pill: #3a2d00; --no-tone: #223049;
+      --pill: #f3d674; --on-pill: #3a2d00; --no-tone: #223049; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
   * { box-sizing: border-box; }
@@ -27,7 +27,8 @@
   /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
   main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; overflow-x: clip; }
   main > :not(#list, #sea) { margin-inline: var(--side); }
-  .app-version { position: absolute; top: 1.6rem; right: 0; margin-block: 0; font-size: .8rem; color: var(--muted); }
+  /* Un sol discreto con la versión en el centro. */
+  .app-version { position: absolute; top: .75rem; right: 0; width: 50px; height: 50px; margin-block: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 40%, transparent); font-size: .75rem; color: var(--on-sun); }
   h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
   h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; font-weight: 700; }
   h2 span { font-size: 1rem; font-weight: 500; }
@@ -114,7 +115,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.7.1</p>
+  <p class="app-version">V1.8.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
