@@ -45,6 +45,8 @@
   main > #login { width: min(22rem, 100% - 2.5rem); margin: 12vh auto 0; display: grid; gap: 1rem; }
 
   #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, 40%), 100%), 1fr)); gap: .75rem; }
+  #filters label:has(#search) { grid-column: 1 / -1; }
+  #search { appearance: none; }
   #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(5.4rem, 28%), 100%), 1fr)); gap: .25rem .5rem; }
   #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
   #sort button { padding: .5rem .1rem; font-size: .875rem; }
@@ -124,6 +126,8 @@
   #agent-message:empty { display: none; }
   #agent-message { margin: 0; font-weight: 700; color: var(--accent); }
   #agent-message.error { color: var(--late); }
+  #due-shortcuts { margin-top: 0; }
+  #due-text:empty { display: none; }
   .hint { margin: 0; color: var(--muted); font-size: .9rem; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   #exit { text-align: center; font-size: .875rem; }
@@ -135,7 +139,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.18.0</p>
+  <p class="app-version">V1.19.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -154,6 +158,11 @@
         <label>Categoría de la tarea<select name="category_id"></select></label>
         <label>Prioridad de la tarea<select name="priority"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select></label>
         <label>Fecha límite (opcional)<input name="due_date" type="date"></label>
+        <div id="due-shortcuts" class="actions" role="group" aria-label="Atajos para la fecha límite">
+          <button type="button" data-days="0">Hoy</button>
+          <button type="button" data-days="1">Mañana</button>
+        </div>
+        <p id="due-text" class="hint" role="status"></p>
         <label>Notas (opcional)<textarea name="notes" rows="2"></textarea></label>
         <div class="actions"><button class="primary">Crear tarea</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
       </form>
@@ -180,6 +189,7 @@
       <label>Tareas que se muestran<select id="state"><option value="false">Pendientes</option><option value="true">Completadas</option></select></label>
     </section>
     <div id="filters">
+      <label>Buscar por título<input id="search" type="search" autocomplete="off" enterkeyhint="search"></label>
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
       <div id="sort" role="group" aria-labelledby="sort-label">
@@ -361,11 +371,27 @@ function setMode({ form, noun }, row) {
   form.querySelector("h2").textContent = row ? `Editar ${noun}` : `Nueva ${noun}`;
   form.querySelector(".primary").textContent = row ? "Guardar cambios" : `Crear ${noun}`;
   form.querySelector(".cancel").hidden = !row;
+  if (row) for (const field of form.elements) if (field.name) field.value = row[field.name] ?? "";
+  showDue();
   if (!row) return;
-  for (const field of form.elements) if (field.name) field.value = row[field.name] ?? "";
   form.scrollIntoView({ block: "start" });
   form.querySelector("input").focus({ preventScroll: true });
 }
+
+// La fecha elegida, escrita con palabras: el campo puede mostrar el mes antes que el día, según el navegador.
+const dueField = FORMS.tasks.form.elements.due_date;
+function showDue() {
+  $("due-text").textContent = dueField.value ? `Fecha elegida: ${new Date(`${dueField.value}T00:00`).toLocaleDateString("es", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  })}` : "";
+}
+dueField.addEventListener("input", showDue);
+$("due-shortcuts").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  dueField.value = today(Number(button.dataset.days));
+  showDue();
+});
 
 for (const [table, entry] of Object.entries(FORMS)) {
   const { form, noun } = entry;
@@ -586,6 +612,9 @@ function renderSorts() {
   }
 }
 
+// Para buscar no cuentan las mayúsculas ni las tildes, ni el orden de las palabras.
+const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 function render() {
   const completed = $("state").value === "true";
   $("title").textContent = completed ? "Completadas" : "Mis tareas";
@@ -599,7 +628,10 @@ function render() {
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
   rankCategories();
+  const words = plain($("search").value).split(/\s+/).filter(Boolean);
   const visible = tasks.filter((task) => {
+    const title = plain(task.title);
+    if (!words.every((word) => title.includes(word))) return false;
     const cat = byId.get(task.category_id);
     if (meta && String(cat?.metacategory_id) !== meta) return false;
     return !category || (cat ? String(cat.id) : NONE) === category;
@@ -632,7 +664,9 @@ function render() {
   $("list").replaceChildren(...sections);
   const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
-  else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
+  else if (tasks.length && words.length) {
+    say(`Ninguna tarea ${kind} coincide con «${$("search").value.trim()}»${meta || category ? " en la categoría elegida" : ""}.`);
+  } else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
 }
 
 let turn = 0, loading = false, painted = "";
@@ -699,6 +733,7 @@ function logout() {
   setChat(null);
   $("agent").hidden = true;
   $("state").value = "false";
+  $("search").value = "";
   sorts = DEFAULT_SORTS;
   Object.values(FORMS).forEach((entry) => setMode(entry));
   tell("");
@@ -737,6 +772,7 @@ function toggleCompleted() {
 }
 $("completed").addEventListener("click", toggleCompleted);
 $("back").addEventListener("click", toggleCompleted);
+$("search").addEventListener("input", render);
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
 $("sort").addEventListener("click", (event) => {
@@ -769,7 +805,7 @@ document.addEventListener("visibilitychange", () => {
 // Si hay una versión nueva publicada, recarga la página; una sola vez por versión, para no entrar en bucle.
 const RELOADED = "todoagent_reloaded";
 async function updatePage() {
-  const busy = () => isAgent || $("email").value || $("password").value;
+  const busy = () => isAgent || $("email").value || $("password").value || document.activeElement === $("search");
   if (busy()) return;
   try {
     const res = await fetch(location.pathname, { cache: "reload" });
