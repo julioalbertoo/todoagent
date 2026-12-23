@@ -12,13 +12,13 @@
   :root {
     --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #566b90; --line: #d5e0f0;
     --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
-    --pill: #ffdc62; --on-pill: #4d3c00; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
+    --pill: #1b4fb0; --pill-line: #1b4fb0; --no-tone: #e8edf4; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #a9bbd8; --line: #2c4166;
       --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
-      --pill: #f3d674; --on-pill: #3a2d00; --no-tone: #223049; --sun: #3b3a35; --on-sun: #f6e3a6;
+      --pill: #2f68d8; --pill-line: #cfe0ff; --no-tone: #223049; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
   * { box-sizing: border-box; }
@@ -93,8 +93,8 @@
   li { padding: .65rem 0; overflow-wrap: anywhere; }
   .row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
   .title { min-width: 0; }
-  .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; font-size: .8rem; font-weight: 700; }
-  .priority.high { background: var(--pill); border-color: transparent; color: var(--on-pill); }
+  .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .8rem; font-weight: 700; }
+  .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
   .due.late { font-weight: 700; }
@@ -115,7 +115,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.9.1</p>
+  <p class="app-version">V1.9.2</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
