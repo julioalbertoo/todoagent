@@ -126,7 +126,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.14.1</p>
+  <p class="app-version">V1.14.2</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -522,7 +522,9 @@ const COMPARE = {
   priority: (a, b) => a.priority - b.priority,
   date: (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"),
 };
-const bySorts = (a, b) => sorts.reduce((result, key) => result || COMPARE[key](a, b), 0);
+// Con Categoría pulsada, la prioridad alta va siempre arriba dentro de cada una, aunque Prioridad no esté pulsada.
+const criteria = () => sorts.includes("category") && !sorts.includes("priority") ? [...sorts, "priority"] : sorts;
+const bySorts = (a, b) => criteria().reduce((result, key) => result || COMPARE[key](a, b), 0);
 // Los empates (o todo, si no hay ningún botón pulsado) siguen el orden manual de Instinct.
 const byAll = (a, b) => bySorts(a, b) || a.position - b.position || a.id - b.id;
 const byCompletion = (a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "") || b.id - a.id;

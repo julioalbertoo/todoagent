@@ -23,7 +23,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Reabrir:** en "Tareas que se muestran", elige **Completadas** y pulsa **Reabrir**.
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
 - **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
-- **Ordenar:** los botones "Ordenar por" (Categoría, Prioridad, Fecha límite) se activan y desactivan, y se pueden combinar. Con Categoría, salen antes las categorías con una fecha límite vencida o en los próximos 7 días y, después, las que tienen más tareas de prioridad alta. **Subir** y **Bajar** mueven una tarea entre las que empatan en los botones activados. Para ordenar libremente toda la lista, desactiva los tres.
+- **Ordenar:** los botones "Ordenar por" (Categoría, Prioridad, Fecha límite) se activan y desactivan, y se pueden combinar. Con Categoría, salen antes las categorías con una fecha límite vencida o en los próximos 7 días y, después, las que tienen más tareas de prioridad alta; dentro de cada categoría, las tareas van de prioridad alta a baja, aunque Prioridad no esté activada. **Subir** y **Bajar** mueven una tarea entre las que empatan en los botones activados (con Categoría, también deben tener la misma prioridad). Para ordenar libremente toda la lista, desactiva los tres.
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
 
