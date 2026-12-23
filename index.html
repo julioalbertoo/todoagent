@@ -61,7 +61,24 @@
   /* La ola mide 195px: al desplazarla justo eso, el bucle no se nota. Rápida = hay prioridad alta. */
   @keyframes wave { to { transform: translateX(-195px); } }
   .band.urgent::before { animation-duration: 2s; }
-  @media (prefers-reduced-motion: reduce) { .band::before, #sea::before { animation: none; } }
+  /* Con fecha límite: la gran ola de Hokusai. ::before es el agua, del color de la franja; ::after, la espuma y el trazo. */
+  .band.dated { --foam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 76'%3E%3Cg fill='%231b4fb0'%3E%3Cpath d='M22 66C52 64 74 52 92 38C100 32 108 29 116 28C100 38 92 52 74 62C62 69 40 70 22 66Z'/%3E%3Cpath d='M84 68C100 60 106 46 120 35C124 32 128 31 132 32C122 42 122 56 134 66C118 72 98 72 84 68Z'/%3E%3Cpath d='M160 68C182 70 200 60 216 60C230 60 240 66 250 68C226 74 184 76 160 68Z'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%2316408f' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath transform='translate(171 38) rotate(18) scale(1.0)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(163 31) rotate(30) scale(0.95)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(152 27) rotate(42) scale(0.95)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(140 23) rotate(40) scale(0.85)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(126 21) rotate(48) scale(0.8)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(111 25) rotate(52) scale(0.75)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath d='M58 43C80 19 102 5 130 5C158 5 177 19 178 44C172 35 164 31 156 30C158 26 152 21 146 23C144 18 136 17 132 21C127 16 119 17 117 22C111 19 104 22 103 28C97 26 90 30 90 35C83 33 78 37 76 41C70 39 63 40 58 43Z'/%3E%3Cpath d='M190 55C198 48 206 47 214 47C224 47 232 52 238 56C230 54 226 56 223 59C220 55 215 55 212 58C208 54 203 54 200 57C197 54 193 54 190 55Z'/%3E%3Ccircle cx='186' cy='30' r='2'/%3E%3Ccircle cx='192' cy='40' r='1.5'/%3E%3Ccircle cx='184' cy='20' r='1.3'/%3E%3Ccircle cx='196' cy='27' r='1.2'/%3E%3Ccircle cx='174' cy='10' r='1.6'/%3E%3Ccircle cx='188' cy='50' r='1.3'/%3E%3Ccircle cx='164' cy='3' r='1.2'/%3E%3C/g%3E%3Cpath d='M0 60C26 62 48 52 66 36M150 57C172 65 184 57 190 55M238 56C246 59 252 59.5 260 60M176 44C168 31 156 27 146 31C133 36 134 51 150 57' fill='none' stroke='%2316408f' stroke-width='1.6'/%3E%3C/svg%3E"); padding-top: 1.5rem; }
+  @media (prefers-color-scheme: dark) {
+    .band.dated { --foam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 76'%3E%3Cg fill='%233f78d8'%3E%3Cpath d='M22 66C52 64 74 52 92 38C100 32 108 29 116 28C100 38 92 52 74 62C62 69 40 70 22 66Z'/%3E%3Cpath d='M84 68C100 60 106 46 120 35C124 32 128 31 132 32C122 42 122 56 134 66C118 72 98 72 84 68Z'/%3E%3Cpath d='M160 68C182 70 200 60 216 60C230 60 240 66 250 68C226 74 184 76 160 68Z'/%3E%3C/g%3E%3Cg fill='%23eef5ff' stroke='%230c1a33' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath transform='translate(171 38) rotate(18) scale(1.0)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(163 31) rotate(30) scale(0.95)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(152 27) rotate(42) scale(0.95)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(140 23) rotate(40) scale(0.85)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(126 21) rotate(48) scale(0.8)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath transform='translate(111 25) rotate(52) scale(0.75)' d='M-5 -3C-4 4 -1 9 5 12C3 8 3 5 5 3C7 6 9 7 12 7C9 4 8 0 7 -4Z'/%3E%3Cpath d='M58 43C80 19 102 5 130 5C158 5 177 19 178 44C172 35 164 31 156 30C158 26 152 21 146 23C144 18 136 17 132 21C127 16 119 17 117 22C111 19 104 22 103 28C97 26 90 30 90 35C83 33 78 37 76 41C70 39 63 40 58 43Z'/%3E%3Cpath d='M190 55C198 48 206 47 214 47C224 47 232 52 238 56C230 54 226 56 223 59C220 55 215 55 212 58C208 54 203 54 200 57C197 54 193 54 190 55Z'/%3E%3Ccircle cx='186' cy='30' r='2'/%3E%3Ccircle cx='192' cy='40' r='1.5'/%3E%3Ccircle cx='184' cy='20' r='1.3'/%3E%3Ccircle cx='196' cy='27' r='1.2'/%3E%3Ccircle cx='174' cy='10' r='1.6'/%3E%3Ccircle cx='188' cy='50' r='1.3'/%3E%3Ccircle cx='164' cy='3' r='1.2'/%3E%3C/g%3E%3Cpath d='M0 60C26 62 48 52 66 36M150 57C172 65 184 57 190 55M238 56C246 59 252 59.5 260 60M176 44C168 31 156 27 146 31C133 36 134 51 150 57' fill='none' stroke='%230c1a33' stroke-width='1.6'/%3E%3C/svg%3E"); }
+  }
+  .band.dated::before, .band.dated::after {
+    content: ""; position: absolute; inset: -59px 0 auto -260px; height: 76px; pointer-events: none; animation: great-wave 18s linear infinite;
+  }
+  .band.dated::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 76'%3E%3Cpath d='M0 60C26 62 48 52 66 36C84 19 104 7 130 7C156 7 174 20 176 42C168 31 156 27 146 31C133 36 134 51 150 57C172 65 196 50 214 50C232 50 244 58 260 60V76H0Z'/%3E%3C/svg%3E") 0 0 / 260px 76px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 76'%3E%3Cpath d='M0 60C26 62 48 52 66 36C84 19 104 7 130 7C156 7 174 20 176 42C168 31 156 27 146 31C133 36 134 51 150 57C172 65 196 50 214 50C232 50 244 58 260 60V76H0Z'/%3E%3C/svg%3E") 0 0 / 260px 76px repeat-x;
+  }
+  .band.dated::after { background: var(--foam) 0 0 / 260px 76px repeat-x; }
+  .band.dated.urgent::before, .band.dated.urgent::after { animation-duration: 3s; }
+  @keyframes great-wave { to { transform: translateX(260px); } }
+  .band:has(+ .dated) { padding-bottom: 4.6rem; }
+  .band.dated:first-child { margin-top: 3.6rem; }
+  .band h2, .band ul { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { .band.band::before, .band.band::after, #sea::before { animation: none; } }
   #list { margin-top: 1.1rem; }
   .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
   @media (prefers-color-scheme: dark) {
@@ -103,7 +120,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.6.0</p>
+  <p class="app-version">V1.7.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -523,6 +540,7 @@ function render() {
     sections = [...groups].map(([cat, items]) => {
       const section = paint(el("section", null, "band"), cat?.metacategory_id, cat?.id);
       section.classList.toggle("urgent", items.some((t) => t.priority === 1 && !t.done));
+      section.classList.toggle("dated", items.some((t) => t.due_date && !t.done));
       const heading = el("h2", `${catTitle(cat)} `);
       heading.append(el("span", String(items.length)));
       const list = el("ul");
