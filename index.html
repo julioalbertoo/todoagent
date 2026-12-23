@@ -126,7 +126,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.13.0</p>
+  <p class="app-version">V1.14.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -636,10 +636,16 @@ function render() {
   else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
 }
 
-async function load() {
+let turn = 0, loading = false, painted = "";
+// quiet: refresco automático. Solo repinta si algo ha cambiado, para no reiniciar las olas ni molestar a quien lee.
+async function load({ quiet = false } = {}) {
+  const mine = ++turn; // si empieza otra carga después, el resultado de esta se descarta
+  loading = true;
   show(true);
-  $("reload").disabled = $("completed").disabled = $("back").disabled = true;
-  if (!tasks.length) say("Cargando…");
+  if (!quiet) {
+    $("reload").disabled = $("completed").disabled = $("back").disabled = true;
+    if (!tasks.length) say("Cargando…");
+  }
   try {
     if (session.expires_at < Date.now() + 60_000) await refresh();
     const [members, m, c, t] = await Promise.all([
@@ -650,23 +656,30 @@ async function load() {
     ]);
     const s = members[0]?.role === "agent"
       ? await getAll("suggestions?select=id,title,reason,status,reply&order=created_at.desc,id.desc") : [];
-    if (!session) return; // se pulsó Salir mientras cargaba
+    if (!session || mine !== turn) return; // se pulsó Salir o empezó otra carga
+    const fresh = JSON.stringify([today(), members, m, c, t, s]);
+    if (quiet && fresh === painted) return;
     isAgent = members[0]?.role === "agent";
     setChat(members[0]?.agent_whatsapp);
     metas = m; categories = c; tasks = t; suggestions = s;
     assignColors();
     render();
+    painted = fresh;
     if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);
   } catch (error) {
-    if (!session) return;
+    if (!session || mine !== turn) return;
+    painted = ""; // al recuperarse hay que repintar para quitar el aviso
     if (error instanceof SessionError) {
       logout();
       say("La sesión ha caducado. Vuelve a entrar.", true);
     } else {
-      say(error instanceof TypeError ? "Sin conexión. Prueba a actualizar." : error.message, true);
+      say(error instanceof TypeError ? "Sin conexión. Se actualizará al recuperarla." : error.message, true);
     }
   } finally {
-    $("reload").disabled = $("completed").disabled = $("back").disabled = false;
+    if (mine === turn) {
+      loading = false;
+      $("reload").disabled = $("completed").disabled = $("back").disabled = false;
+    }
   }
 }
 
@@ -714,8 +727,8 @@ $("login").addEventListener("submit", async (event) => {
 $("logout").addEventListener("click", () => { askExit(true); $("exit-no").focus(); });
 $("exit-no").addEventListener("click", () => { askExit(false); $("logout").focus(); });
 $("exit-yes").addEventListener("click", logout);
-$("reload").addEventListener("click", load);
-$("state").addEventListener("change", load);
+$("reload").addEventListener("click", () => load());
+$("state").addEventListener("change", () => load());
 function toggleCompleted() {
   $("state").value = $("state").value === "true" ? "false" : "true";
   tasks = [];
@@ -752,9 +765,36 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden || !session) return;
   if (!isAgent) sorts = DEFAULT_SORTS;
   load();
+  updatePage();
 });
 
-if (session) load(); else show(false);
+// Si hay una versión nueva publicada, recarga la página; una sola vez por versión, para no entrar en bucle.
+const RELOADED = "todoagent_reloaded";
+async function updatePage() {
+  const busy = () => isAgent || $("email").value || $("password").value;
+  if (busy()) return;
+  try {
+    const res = await fetch(location.pathname, { cache: "reload" });
+    if (!res.ok) return;
+    const version = (await res.text()).match(/class="app-version">([^<]+)</)?.[1];
+    if (!version || version === document.querySelector(".app-version").textContent) return;
+    if (busy() || sessionStorage.getItem(RELOADED) === version) return;
+    sessionStorage.setItem(RELOADED, version);
+    location.reload();
+  } catch { /* sin conexión: se mira en la próxima vuelta */ }
+}
+
+// Con la página a la vista se refresca sola. Al agente no, porque puede estar a medias de rellenar o borrar algo.
+function autoRefresh() {
+  if (!document.hidden && session && !isAgent && !loading) load({ quiet: true });
+}
+setInterval(autoRefresh, 20_000);
+setInterval(() => { if (!document.hidden) updatePage(); }, 5 * 60_000);
+addEventListener("online", autoRefresh);
+addEventListener("focus", autoRefresh);
+addEventListener("pageshow", (event) => { if (event.persisted) { autoRefresh(); updatePage(); } });
+
+if (session) load().then(updatePage); else { show(false); updatePage(); }
 </script>
 </body>
 </html>
