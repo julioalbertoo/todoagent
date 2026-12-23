@@ -14,7 +14,7 @@
 
 - Solo Instinct crea y edita tareas, categorías y metacategorías. Los formularios de la web solo se muestran a su usuario (papel `agent`); para el resto es de solo lectura.
 - Instinct navega la web como una persona: usa etiquetas claras y nada de ventanas emergentes (`alert`, `confirm`, `prompt`).
-- El repositorio es público: nunca guardes aquí contraseñas ni correos personales.
+- El repositorio es público: nunca guardes aquí contraseñas, correos personales ni teléfonos. El WhatsApp de Instinct está en `todoagent.members.agent_whatsapp`.
 - El proyecto Supabase es compartido con otras apps: toca solo el esquema `todoagent`.
 - Si cambian los formularios, actualiza `INSTINCT.md`.
 

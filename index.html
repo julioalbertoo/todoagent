@@ -26,7 +26,7 @@
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 1rem/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
   /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
   main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; overflow-x: clip; }
-  main > :not(#list, #sea) { margin-inline: var(--side); }
+  main > :not(#list, #sea, #chat) { margin-inline: var(--side); }
   /* Un sol discreto con la versión en el centro. */
   .app-version { position: absolute; top: .75rem; right: 0; width: 3.25rem; height: 3.25rem; margin-block: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 40%, transparent); font-size: .8rem; color: var(--on-sun); }
   h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
@@ -43,8 +43,8 @@
   label > * { color: var(--ink); font-size: 1rem; width: 100%; min-width: 0; }
   main > #login { width: min(22rem, 100% - 2.5rem); margin: 12vh auto 0; display: grid; gap: 1rem; }
 
-  #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .75rem; }
-  #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.4rem, 100%), 1fr)); gap: .25rem .5rem; }
+  #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, 40%), 100%), 1fr)); gap: .75rem; }
+  #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(5.4rem, 28%), 100%), 1fr)); gap: .25rem .5rem; }
   #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
   #sort button { padding: .5rem .1rem; font-size: .875rem; }
   #sort button::before { content: attr(data-order); }
@@ -118,13 +118,14 @@
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
+  #chat { position: fixed; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--card); color: var(--accent); }
   #completed, #waves { align-self: center; font-size: .875rem; }
   #sea :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.11.0</p>
+  <p class="app-version">V1.12.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -177,6 +178,9 @@
     <button id="reload" type="button" hidden>Actualizar</button>
   </div>
   <div id="list"></div>
+  <a id="chat" aria-label="Hablar con Instinct por WhatsApp" title="Hablar con Instinct" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 1 0 16c-1.4 0-2.7-.35-3.85-1L4 20l1.05-4A8 8 0 0 1 12 4Z"/><path d="M9 12h.01M12 12h.01M15 12h.01"/></svg>
+  </a>
   <footer id="sea">
     <button id="completed" type="button" hidden>Ver tareas completadas</button>
     <button id="waves" type="button">Parar las olas</button>
@@ -614,13 +618,14 @@ async function load() {
   try {
     if (session.expires_at < Date.now() + 60_000) await refresh();
     const [members, m, c, t] = await Promise.all([
-      getAll("members?select=role&order=user_id"),
+      getAll("members?select=role,agent_whatsapp&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
       getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     if (!session) return; // se pulsó Salir mientras cargaba
     isAgent = members[0]?.role === "agent";
+    setChat(members[0]?.agent_whatsapp);
     metas = m; categories = c; tasks = t;
     assignColors();
     render();
@@ -643,10 +648,17 @@ function askExit(asking) {
   $("exit-confirm").hidden = !asking;
 }
 
+// El número está en la base de datos, no aquí: este código es público.
+function setChat(number) {
+  $("chat").hidden = !number;
+  if (number) $("chat").href = `https://wa.me/${number}`;
+  else $("chat").removeAttribute("href");
+}
 function logout() {
   saveSession(null);
   metas = []; categories = []; tasks = [];
   isAgent = false;
+  setChat(null);
   $("agent").hidden = true;
   $("state").value = "false";
   sorts = DEFAULT_SORTS;
