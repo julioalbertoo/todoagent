@@ -52,6 +52,8 @@
   #status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin-block: .5rem; font-size: .9rem; }
   #message { margin: 0; color: var(--muted); }
   #message.error { color: var(--late); }
+  #title:focus { outline: none; }
+  #back { margin-bottom: 1rem; }
   #reload { background: none; padding: 0; font-weight: 700; }
 
   /* Olas: cada franja asoma su borde superior sobre la anterior. */
@@ -116,13 +118,13 @@
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
-  #waves { align-self: center; font-size: .875rem; }
+  #completed, #waves { align-self: center; font-size: .875rem; }
   #sea :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.10.0</p>
+  <p class="app-version">V1.11.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -131,7 +133,8 @@
   </form>
 
   <section id="app" hidden>
-    <h1>Mis tareas</h1>
+    <h1 id="title" tabindex="-1">Mis tareas</h1>
+    <button id="back" type="button" hidden>Volver a las pendientes</button>
     <section id="agent" aria-label="Gestión de tareas" hidden>
       <p id="agent-message" role="status"></p>
       <form id="task-form">
@@ -175,6 +178,7 @@
   </div>
   <div id="list"></div>
   <footer id="sea">
+    <button id="completed" type="button" hidden>Ver tareas completadas</button>
     <button id="waves" type="button">Parar las olas</button>
     <div id="exit" hidden>
       <button id="logout" type="button">Salir</button>
@@ -387,6 +391,7 @@ function show(loggedIn) {
   $("login").hidden = loggedIn;
   $("app").hidden = !loggedIn;
   $("reload").hidden = !loggedIn;
+  $("completed").hidden = !loggedIn || isAgent; // Instinct tiene su propio desplegable
   if ($("exit").hidden === loggedIn) askExit(false);
   $("exit").hidden = !loggedIn;
   if (!loggedIn) $("list").replaceChildren();
@@ -447,6 +452,7 @@ function renderFilters() {
   fill($("category"), [["", "Todas"], ...options]);
 }
 
+const longDate = (date) => date.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 function today(plusDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + plusDays);
@@ -490,6 +496,7 @@ const COMPARE = {
 const bySorts = (a, b) => sorts.reduce((result, key) => result || COMPARE[key](a, b), 0);
 // Los empates (o todo, si no hay ningún botón pulsado) siguen el orden manual de Instinct.
 const byAll = (a, b) => bySorts(a, b) || a.position - b.position || a.id - b.id;
+const byCompletion = (a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "") || b.id - a.id;
 
 // Nueva posición para subir (-1) o bajar (+1) un puesto entre las tareas empatadas en los criterios pulsados.
 // Devuelve null si ya está en el extremo.
@@ -511,12 +518,13 @@ function renderTask(task, items, chip) {
   li.append(row);
   if (chip) li.append(chip);
   if (task.notes) li.append(el("p", task.notes, "notes"));
+  if (task.done && task.completed_at) li.append(el("span", `Completada el ${longDate(new Date(task.completed_at))}`, "due"));
   if (task.due_date) {
     const [y, m, d] = task.due_date.split("-").map(Number);
-    const date = new Date(y, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
-    const late = task.due_date < today();
-    const text = late ? `Venció el ${date}` : task.due_date === today() ? "Vence hoy" : `Fecha límite: ${date}`;
-    li.append(el("span", text, task.due_date <= today() ? "due late" : "due"));
+    const date = longDate(new Date(y, m - 1, d));
+    const late = !task.done && task.due_date < today();
+    const text = late ? `Venció el ${date}` : !task.done && task.due_date === today() ? "Vence hoy" : `Fecha límite: ${date}`;
+    li.append(el("span", text, !task.done && task.due_date <= today() ? "due late" : "due"));
   }
   if (isAgent) {
     const actions = el("div", null, "actions");
@@ -546,6 +554,12 @@ function renderSorts() {
 }
 
 function render() {
+  const completed = $("state").value === "true";
+  $("title").textContent = completed ? "Completadas" : "Mis tareas";
+  $("completed").hidden = isAgent;
+  $("completed").textContent = completed ? "Volver a las pendientes" : "Ver tareas completadas";
+  $("back").hidden = isAgent || !completed;
+  $("sort").hidden = completed; // las completadas van siempre de la más reciente a la más antigua
   renderSorts();
   renderFilters();
   renderAgent();
@@ -556,10 +570,10 @@ function render() {
     const cat = byId.get(task.category_id);
     if (meta && String(cat?.metacategory_id) !== meta) return false;
     return !category || (cat ? String(cat.id) : NONE) === category;
-  }).sort(byAll);
+  }).sort(completed ? byCompletion : byAll);
   const shown = visible.length;
   let sections = [];
-  if (sorts[0] === "category") {
+  if (sorts[0] === "category" && !completed) {
     const groups = new Map();
     for (const task of visible) {
       const cat = byId.get(task.category_id);
@@ -588,14 +602,14 @@ function render() {
     sections = [section];
   }
   $("list").replaceChildren(...sections);
-  const kind = $("state").value === "true" ? "completada" : "pendiente";
+  const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
   else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
 }
 
 async function load() {
   show(true);
-  $("reload").disabled = true;
+  $("reload").disabled = $("completed").disabled = $("back").disabled = true;
   if (!tasks.length) say("Cargando…");
   try {
     if (session.expires_at < Date.now() + 60_000) await refresh();
@@ -603,7 +617,7 @@ async function load() {
       getAll("members?select=role&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
-      getAll(`tasks?select=id,title,notes,due_date,category_id,done,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
+      getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     if (!session) return; // se pulsó Salir mientras cargaba
     isAgent = members[0]?.role === "agent";
@@ -620,7 +634,7 @@ async function load() {
       say(error instanceof TypeError ? "Sin conexión. Prueba a actualizar." : error.message, true);
     }
   } finally {
-    $("reload").disabled = false;
+    $("reload").disabled = $("completed").disabled = $("back").disabled = false;
   }
 }
 
@@ -663,6 +677,16 @@ $("exit-no").addEventListener("click", () => { askExit(false); $("logout").focus
 $("exit-yes").addEventListener("click", logout);
 $("reload").addEventListener("click", load);
 $("state").addEventListener("change", load);
+function toggleCompleted() {
+  $("state").value = $("state").value === "true" ? "false" : "true";
+  tasks = [];
+  $("list").replaceChildren();
+  scrollTo(0, 0);
+  $("title").focus({ preventScroll: true });
+  load();
+}
+$("completed").addEventListener("click", toggleCompleted);
+$("back").addEventListener("click", toggleCompleted);
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
 $("sort").addEventListener("click", (event) => {

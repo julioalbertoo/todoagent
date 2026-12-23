@@ -19,7 +19,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 
 ## Cambiar algo
 
-- **Completar:** botón **Completar** de la tarea. Una tarea terminada se completa, no se borra.
+- **Completar:** botón **Completar** de la tarea. Una tarea terminada se completa, no se borra: así el usuario la ve en sus completadas, con la fecha. Complétala en cuanto esté hecha, porque la fecha se guarda sola en ese momento.
 - **Reabrir:** en "Tareas que se muestran", elige **Completadas** y pulsa **Reabrir**.
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
 - **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
