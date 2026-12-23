@@ -58,11 +58,18 @@
   .priority.high { color: var(--late); }
   li > .chip { font-size: .8rem; }
   li > .chip.block { display: table; margin-top: .35rem; }
+  #exit { margin-top: 3rem; text-align: center; font-size: .85rem; color: var(--muted); }
+  #exit button { background: none; border-color: transparent; text-decoration: underline; }
+  #sort { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem .5rem; }
+  #sort-label { grid-column: 1 / -1; font-size: .875rem; color: var(--muted); }
+  #sort button { padding: .5rem .1rem; font-size: .925rem; }
+  #sort button::before { content: attr(data-order); }
+  #sort [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.3.0</p>
+  <p class="app-version">V1.4.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -74,7 +81,6 @@
     <header>
       <h1>Mis tareas</h1>
       <button id="reload" type="button">Actualizar</button>
-      <button id="logout" type="button">Salir</button>
     </header>
     <section id="agent" aria-label="Gestión de tareas" hidden>
       <p id="agent-message" role="status"></p>
@@ -104,12 +110,25 @@
     <div id="filters">
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
-      <label class="wide">Ordenar por<select id="sort"><option value="category">Categoría</option><option value="priority">Prioridad</option><option value="date">Fecha límite</option></select></label>
+      <div id="sort" class="wide" role="group" aria-labelledby="sort-label">
+        <span id="sort-label">Ordenar por</span>
+        <button type="button" data-sort="category" aria-pressed="true">Categoría</button>
+        <button type="button" data-sort="priority" aria-pressed="true">Prioridad</button>
+        <button type="button" data-sort="date" aria-pressed="false">Fecha límite</button>
+      </div>
     </div>
   </section>
 
   <p id="message" role="status"></p>
   <div id="list"></div>
+  <footer id="exit" hidden>
+    <button id="logout" type="button">Salir</button>
+    <div id="exit-confirm" role="group" aria-labelledby="exit-question" hidden>
+      <span id="exit-question">¿Seguro que quieres salir?</span>
+      <button id="exit-yes" type="button">Sí, salir</button>
+      <button id="exit-no" type="button">Cancelar</button>
+    </div>
+  </footer>
 </main>
 
 <script type="module">
@@ -133,6 +152,7 @@ class SessionError extends Error {}
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
 let metas = [], categories = [], tasks = [];
+let sorts = ["category", "priority"]; // criterios pulsados: manda el primero que se pulsó
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
 function saveSession(data) {
@@ -309,6 +329,8 @@ function say(text, isError = false) {
 function show(loggedIn) {
   $("login").hidden = loggedIn;
   $("app").hidden = !loggedIn;
+  if ($("exit").hidden === loggedIn) askExit(false);
+  $("exit").hidden = !loggedIn;
   if (!loggedIn) $("list").replaceChildren();
 }
 
@@ -368,13 +390,25 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-const byPriority = (a, b) => a.priority - b.priority || a.position - b.position || a.id - b.id;
-const byDate = (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || byPriority(a, b);
+const categoryOf = (task) => categories.find((c) => c.id === task.category_id);
+const catTitle = (cat) => cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
 
-// Nueva posición para subir (-1) o bajar (+1) un puesto entre las tareas de su misma prioridad.
+const COMPARE = {
+  category: (a, b) => { // las tareas sin categoría, al final
+    const x = categoryOf(a), y = categoryOf(b);
+    return !x - !y || catTitle(x).localeCompare(catTitle(y), "es");
+  },
+  priority: (a, b) => a.priority - b.priority,
+  date: (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"),
+};
+const bySorts = (a, b) => sorts.reduce((result, key) => result || COMPARE[key](a, b), 0);
+// Los empates (o todo, si no hay ningún botón pulsado) siguen el orden manual de Instinct.
+const byAll = (a, b) => bySorts(a, b) || a.position - b.position || a.id - b.id;
+
+// Nueva posición para subir (-1) o bajar (+1) un puesto entre las tareas empatadas en los criterios pulsados.
 // Devuelve null si ya está en el extremo.
 function movedPosition(task, items, step) {
-  const peers = items.filter((t) => t.priority === task.priority);
+  const peers = items.filter((t) => bySorts(t, task) === 0);
   const index = peers.indexOf(task);
   const next = peers[index + step], after = peers[index + 2 * step];
   if (!next) return null;
@@ -402,7 +436,7 @@ function renderTask(task, items, chip) {
       action(task.done ? "Reabrir" : "Completar", task.title, (button) =>
         change(button, `${task.done ? "Reabierta" : "Completada"}: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { done: !task.done })),
       action("Editar", task.title, () => setMode(FORMS.tasks, task)),
-      ...(task.done || $("sort").value === "date" ? [] : [["Subir", -1], ["Bajar", 1]].flatMap(([text, step]) => {
+      ...(task.done ? [] : [["Subir", -1], ["Bajar", 1]].flatMap(([text, step]) => {
         const position = movedPosition(task, items, step);
         return position == null ? [] : [action(text, task.title, (button) =>
           change(button, `Movida: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { position }))];
@@ -414,30 +448,37 @@ function renderTask(task, items, chip) {
   return li;
 }
 
+// Con varios botones pulsados, un número indica cuál manda.
+function renderSorts() {
+  for (const button of $("sort").querySelectorAll("button")) {
+    const index = sorts.indexOf(button.dataset.sort);
+    button.setAttribute("aria-pressed", index >= 0);
+    button.dataset.order = index >= 0 && sorts.length > 1 ? `${index + 1}. ` : "";
+  }
+}
+
 function render() {
+  renderSorts();
   renderFilters();
   renderAgent();
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const sort = $("sort").value;
-  const catTitle = (cat) => cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
   const chipFor = (cat, tag, className) => paint(el(tag, catTitle(cat), className), cat?.metacategory_id, cat?.id);
   const visible = tasks.filter((task) => {
     const cat = byId.get(task.category_id);
     if (meta && String(cat?.metacategory_id) !== meta) return false;
     return !category || (cat ? String(cat.id) : NONE) === category;
-  }).sort(sort === "date" ? byDate : byPriority);
+  }).sort(byAll);
   const shown = visible.length;
   let sections = [];
-  if (sort === "category") {
+  if (sorts[0] === "category") {
     const groups = new Map();
     for (const task of visible) {
       const cat = byId.get(task.category_id);
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat).push(task);
     }
-    // Las tareas sin categoría, al final.
-    sections = [...groups].sort(([a], [b]) => !a - !b || catTitle(a).localeCompare(catTitle(b), "es")).map(([cat, items]) => {
+    sections = [...groups].map(([cat, items]) => {
       const section = el("section");
       const heading = el("h2");
       heading.append(chipFor(cat, "b", "chip"), " ", el("span", String(items.length)));
@@ -493,6 +534,11 @@ async function load() {
   }
 }
 
+function askExit(asking) {
+  $("logout").hidden = asking;
+  $("exit-confirm").hidden = !asking;
+}
+
 function logout() {
   saveSession(null);
   metas = []; categories = []; tasks = [];
@@ -521,12 +567,20 @@ $("login").addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
-$("logout").addEventListener("click", logout);
+$("logout").addEventListener("click", () => { askExit(true); $("exit-no").focus(); });
+$("exit-no").addEventListener("click", () => { askExit(false); $("logout").focus(); });
+$("exit-yes").addEventListener("click", logout);
 $("reload").addEventListener("click", load);
 $("state").addEventListener("change", load);
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
-$("sort").addEventListener("change", render);
+$("sort").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const key = button.dataset.sort;
+  sorts = sorts.includes(key) ? sorts.filter((s) => s !== key) : [...sorts, key];
+  render();
+});
 // Al volver a la pestaña se recogen las tareas nuevas del agente.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && session) load(); });
 
