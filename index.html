@@ -43,11 +43,19 @@
   .notes { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; font-size: .85rem; color: var(--muted); margin-top: .2rem; }
   .due.late { color: var(--late); font-weight: 600; }
+  textarea { font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: .5rem .8rem; }
+  #agent { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+  #agent form { display: grid; gap: .75rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  #agent h2 { margin: 0; }
+  #agent-message:empty { display: none; }
+  #agent-message { margin: 0; font-weight: 600; color: var(--accent); }
+  #agent-message.error { color: var(--late); }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.0.0</p>
+  <p class="app-version">V1.1.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -61,6 +69,30 @@
       <button id="reload" type="button">Actualizar</button>
       <button id="logout" type="button">Salir</button>
     </header>
+    <section id="agent" aria-label="Gestión de tareas" hidden>
+      <p id="agent-message" role="status"></p>
+      <form id="task-form">
+        <h2>Nueva tarea</h2>
+        <label>Título de la tarea<input name="title" maxlength="500" required></label>
+        <label>Categoría de la tarea<select name="category_id"></select></label>
+        <label>Fecha límite (opcional)<input name="due_date" type="date"></label>
+        <label>Notas (opcional)<textarea name="notes" rows="2"></textarea></label>
+        <div class="actions"><button class="primary">Crear tarea</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
+      </form>
+      <form id="category-form">
+        <h2>Nueva categoría</h2>
+        <label>Nombre de la categoría<input name="name" maxlength="100" required></label>
+        <label>Metacategoría a la que pertenece<select name="metacategory_id" required></select></label>
+        <div class="actions"><button class="primary">Crear categoría</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
+      </form>
+      <form id="metacategory-form">
+        <h2>Nueva metacategoría</h2>
+        <label>Nombre de la metacategoría<input name="name" maxlength="100" required></label>
+        <div class="actions"><button class="primary">Crear metacategoría</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
+      </form>
+      <div><h2>Metacategorías y categorías existentes</h2><div id="tree"></div></div>
+      <label>Tareas que se muestran<select id="state"><option value="false">Pendientes</option><option value="true">Completadas</option></select></label>
+    </section>
     <div id="filters">
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
@@ -92,6 +124,7 @@ class SessionError extends Error {}
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
 let metas = [], categories = [], tasks = [];
+let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
 function saveSession(data) {
   session = data && {
@@ -136,6 +169,127 @@ async function getAll(path) {
   }
 }
 
+async function send(method, path, body) {
+  if (session.expires_at < Date.now() + 60_000) await refresh();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: KEY, Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json", "Content-Profile": "todoagent", Prefer: "return=representation",
+    },
+    body: body && JSON.stringify(body),
+  });
+  if (res.status === 401) throw new SessionError();
+  if (res.status === 409) {
+    throw new Error(method === "DELETE" ? "No se puede borrar: todavía contiene categorías." : "Ya existe una con ese nombre.");
+  }
+  if (!res.ok) throw new Error(`Error ${res.status} al guardar`);
+  if (!(await res.json()).length) throw new Error("Ese elemento ya no existe.");
+}
+
+function tell(text, isError = false) {
+  $("agent-message").textContent = text;
+  $("agent-message").classList.toggle("error", isError);
+}
+
+// Hace un cambio, avisa del resultado y recarga la lista. Devuelve si salió bien.
+async function change(button, done, ...request) {
+  button.disabled = true;
+  tell("Guardando…");
+  try {
+    await send(...request);
+    await load();
+    tell(done);
+    return true;
+  } catch (error) {
+    if (error instanceof SessionError) {
+      logout();
+      say("La sesión ha caducado. Vuelve a entrar.", true);
+    } else {
+      tell(error instanceof TypeError ? "Sin conexión. No se ha guardado." : error.message, true);
+    }
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function action(text, label, onClick) {
+  const button = el("button", text);
+  button.type = "button";
+  button.setAttribute("aria-label", `${text}: ${label}`);
+  button.addEventListener("click", () => onClick(button));
+  return button;
+}
+
+// Borrar pide un segundo clic en el mismo botón (sin ventanas emergentes, que bloquean a los agentes).
+function deleteAction(table, id, label) {
+  let armed = false;
+  return action("Borrar", label, (button) => {
+    if (armed) return change(button, `Borrado: ${label}`, "DELETE", `${table}?id=eq.${id}`);
+    armed = true;
+    button.textContent = "Confirmar borrado";
+    button.setAttribute("aria-label", `Confirmar borrado: ${label}`);
+  });
+}
+
+const FORMS = {
+  tasks: { form: $("task-form"), noun: "tarea" },
+  categories: { form: $("category-form"), noun: "categoría" },
+  metacategories: { form: $("metacategory-form"), noun: "metacategoría" },
+};
+
+function setMode({ form, noun }, row) {
+  form.reset();
+  form.dataset.id = row?.id ?? "";
+  form.querySelector("h2").textContent = row ? `Editar ${noun}` : `Nueva ${noun}`;
+  form.querySelector(".primary").textContent = row ? "Guardar cambios" : `Crear ${noun}`;
+  form.querySelector(".cancel").hidden = !row;
+  if (!row) return;
+  for (const field of form.elements) if (field.name) field.value = row[field.name] ?? "";
+  form.scrollIntoView({ block: "start" });
+  form.querySelector("input").focus({ preventScroll: true });
+}
+
+for (const [table, entry] of Object.entries(FORMS)) {
+  const { form, noun } = entry;
+  form.querySelector(".cancel").addEventListener("click", () => setMode(entry));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
+    const name = body.title ?? body.name;
+    if (!name) return tell("El nombre no puede estar vacío.", true);
+    if ("category_id" in body) body.category_id = body.category_id ? Number(body.category_id) : null;
+    if ("due_date" in body) body.due_date ||= null;
+    if ("metacategory_id" in body) body.metacategory_id = Number(body.metacategory_id);
+    const id = form.dataset.id;
+    const ok = await change(form.querySelector(".primary"), `${id ? "Guardada" : "Creada"} la ${noun}: ${name}`,
+      id ? "PATCH" : "POST", id ? `${table}?id=eq.${id}` : table, body);
+    if (ok) setMode(entry);
+  });
+}
+
+function renderAgent() {
+  $("agent").hidden = !isAgent;
+  if (!isAgent) return;
+  fill(FORMS.categories.form.elements.metacategory_id, [["", "Elige una"], ...metas.map((m) => [String(m.id), m.name])]);
+  fill(FORMS.tasks.form.elements.category_id, [["", "Sin categoría"],
+    ...categories.map((c) => [String(c.id), `${metaName(c.metacategory_id)} › ${c.name}`]).sort((a, b) => a[1].localeCompare(b[1], "es"))]);
+  const row = (table, item, label) => {
+    const li = el("li", label);
+    const actions = el("div", null, "actions");
+    actions.append(action("Editar", label, () => setMode(FORMS[table], item)), deleteAction(table, item.id, label));
+    li.append(actions);
+    return li;
+  };
+  const list = el("ul");
+  for (const m of metas) {
+    list.append(row("metacategories", m, m.name));
+    for (const c of categories) if (c.metacategory_id === m.id) list.append(row("categories", c, `${m.name} › ${c.name}`));
+  }
+  $("tree").replaceChildren(metas.length ? list : el("p", "Todavía no hay ninguna."));
+}
+
 function say(text, isError = false) {
   $("message").textContent = text;
   $("message").classList.toggle("error", isError);
@@ -178,11 +332,22 @@ function renderTask(task) {
     const late = task.due_date < today();
     li.append(el("span", `${late ? "Venció el" : "Para el"} ${date}`, late ? "due late" : "due"));
   }
+  if (isAgent) {
+    const actions = el("div", null, "actions");
+    actions.append(
+      action(task.done ? "Reabrir" : "Completar", task.title, (button) =>
+        change(button, `${task.done ? "Reabierta" : "Completada"}: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { done: !task.done })),
+      action("Editar", task.title, () => setMode(FORMS.tasks, task)),
+      deleteAction("tasks", task.id, task.title),
+    );
+    li.append(actions);
+  }
   return li;
 }
 
 function render() {
   renderFilters();
+  renderAgent();
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
   const groups = new Map();
@@ -206,8 +371,9 @@ function render() {
     return section;
   });
   $("list").replaceChildren(...sections);
-  if (shown) say(shown === 1 ? "1 tarea pendiente" : `${shown} tareas pendientes`);
-  else say(tasks.length ? "No hay tareas pendientes con este filtro." : "No tienes tareas pendientes.");
+  const kind = $("state").value === "true" ? "completada" : "pendiente";
+  if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
+  else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
 }
 
 async function load() {
@@ -220,9 +386,10 @@ async function load() {
       getAll("members?select=role&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
-      getAll("tasks?select=id,title,notes,due_date,category_id&done=is.false&order=due_date.asc.nullslast,id"),
+      getAll(`tasks?select=id,title,notes,due_date,category_id,done&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     if (!session) return; // se pulsó Salir mientras cargaba
+    isAgent = members[0]?.role === "agent";
     metas = m; categories = c; tasks = t;
     render();
     if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);
@@ -242,6 +409,11 @@ async function load() {
 function logout() {
   saveSession(null);
   metas = []; categories = []; tasks = [];
+  isAgent = false;
+  $("agent").hidden = true;
+  $("state").value = "false";
+  Object.values(FORMS).forEach((entry) => setMode(entry));
+  tell("");
   show(false);
   say("");
 }
@@ -264,6 +436,7 @@ $("login").addEventListener("submit", async (event) => {
 });
 $("logout").addEventListener("click", logout);
 $("reload").addEventListener("click", load);
+$("state").addEventListener("change", load);
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
 // Al volver a la pestaña se recogen las tareas nuevas del agente.
