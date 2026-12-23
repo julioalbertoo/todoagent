@@ -25,7 +25,7 @@
   [hidden] { display: none !important; }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 16px/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
   /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
-  main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; }
+  main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; overflow-x: clip; }
   main > :not(#list, #sea) { margin-inline: var(--side); }
   .app-version { position: absolute; top: 1.6rem; right: 0; margin-block: 0; font-size: .8rem; color: var(--muted); }
   h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
@@ -55,9 +55,13 @@
   /* Olas: cada franja asoma su borde superior sobre la anterior. */
   .band, #sea { position: relative; padding: .6rem var(--side) 1.9rem; }
   .band::before, #sea::before {
-    content: ""; position: absolute; inset: -21px 0 auto; height: 22px; background: inherit; pointer-events: none;
+    content: ""; position: absolute; inset: -21px -195px auto 0; height: 22px; animation: wave 14s linear infinite; background: inherit; pointer-events: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x;
   }
+  /* La ola mide 195px: al desplazarla justo eso, el bucle no se nota. Rápida = hay prioridad alta. */
+  @keyframes wave { to { transform: translateX(-195px); } }
+  .band.urgent::before { animation-duration: 2s; }
+  @media (prefers-reduced-motion: reduce) { .band::before, #sea::before { animation: none; } }
   #list { margin-top: 1.1rem; }
   .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
   @media (prefers-color-scheme: dark) {
@@ -99,7 +103,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.5.0</p>
+  <p class="app-version">V1.6.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -518,6 +522,7 @@ function render() {
     }
     sections = [...groups].map(([cat, items]) => {
       const section = paint(el("section", null, "band"), cat?.metacategory_id, cat?.id);
+      section.classList.toggle("urgent", items.some((t) => t.priority === 1 && !t.done));
       const heading = el("h2", `${catTitle(cat)} `);
       heading.append(el("span", String(items.length)));
       const list = el("ul");

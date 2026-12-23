@@ -22,4 +22,5 @@
 
 - Mediterráneo, minimalista y pastel; el azul cobalto es el único color intenso. Cabecera discreta.
 - Cada categoría es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir".
+- La ola de una categoría va rápida si tiene alguna tarea pendiente de prioridad alta; el resto, despacio. Sin movimiento si el dispositivo pide reducirlo.
 - Cada metacategoría tiene una familia de color y cada categoría un tono. Debe leerse bien en modo claro y oscuro.
