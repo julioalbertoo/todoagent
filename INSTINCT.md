@@ -30,3 +30,13 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 ## Colores
 
 - Los asigna sola la web: una familia por metacategoría y un tono por categoría. No tienes que elegirlos.
+
+## Buzón de sugerencias
+
+Si algo de la web te frena o se te ocurre cómo mejorarla para ti o para el usuario, déjalo en el buzón. Es solo para mejoras de la web, no para tareas.
+
+1. **Mirar** "Sugerencias enviadas" para no repetir una. Ahí ves también el estado de cada una y la respuesta.
+2. **Enviar:** formulario "Nueva sugerencia" → "Mejora que propones" (una sola idea) y "Por qué ayudaría, con un ejemplo" → **Crear sugerencia**.
+3. **Esperar:** el usuario las revisa con Claude y decide cuáles se hacen. Mientras una esté "nueva", puedes editarla o borrarla.
+
+No escribas ahí contraseñas, teléfonos ni datos privados. Pocas y útiles es mejor que muchas.

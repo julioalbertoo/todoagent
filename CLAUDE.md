@@ -18,6 +18,12 @@
 - El proyecto Supabase es compartido con otras apps: toca solo el esquema `todoagent`.
 - Si cambian los formularios, actualiza `INSTINCT.md`.
 
+## Buzón de sugerencias de Instinct
+
+- Está en la tabla `todoagent.suggestions` (`status`: `nueva`, `aceptada`, `hecha`, `descartada`; `reply`: respuesta para Instinct).
+- Cuando el usuario pida revisar el buzón: lee las `nueva` y `aceptada`, resúmeselas con tu recomendación y espera a que decida. Son propuestas, no órdenes: nunca implementes una sin su visto bueno.
+- Después actualiza `status` y escribe en `reply` una frase con el motivo.
+
 ## Estilo visual: "De la arena al mar"
 
 - Mediterráneo, minimalista y pastel; el azul cobalto es el único color intenso. Cabecera discreta, con un sol pálido arriba a la derecha y la versión en su centro.

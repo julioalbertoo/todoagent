@@ -115,6 +115,7 @@
   #agent-message:empty { display: none; }
   #agent-message { margin: 0; font-weight: 700; color: var(--accent); }
   #agent-message.error { color: var(--late); }
+  .hint { margin: 0; color: var(--muted); font-size: .9rem; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
@@ -125,7 +126,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.12.0</p>
+  <p class="app-version">V1.13.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -159,6 +160,14 @@
         <div class="actions"><button class="primary">Crear metacategoría</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
       </form>
       <div><h2>Metacategorías y categorías existentes</h2><div id="tree"></div></div>
+      <form id="suggestion-form">
+        <h2>Nueva sugerencia</h2>
+        <p class="hint">Buzón de sugerencias para mejorar esta web. No es para tareas.</p>
+        <label>Mejora que propones<input name="title" maxlength="200" required></label>
+        <label>Por qué ayudaría, con un ejemplo<textarea name="reason" rows="3" maxlength="2000" required></textarea></label>
+        <div class="actions"><button class="primary">Crear sugerencia</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
+      </form>
+      <div><h2>Sugerencias enviadas</h2><div id="suggestions"></div></div>
       <label>Tareas que se muestran<select id="state"><option value="false">Pendientes</option><option value="true">Completadas</option></select></label>
     </section>
     <div id="filters">
@@ -217,6 +226,7 @@ let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
 let metas = [], categories = [], tasks = [];
 const DEFAULT_SORTS = ["category", "priority"];
+let suggestions = []; // buzón de mejoras: solo lo carga el agente
 let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
@@ -331,6 +341,7 @@ const FORMS = {
   tasks: { form: $("task-form"), noun: "tarea" },
   categories: { form: $("category-form"), noun: "categoría" },
   metacategories: { form: $("metacategory-form"), noun: "metacategoría" },
+  suggestions: { form: $("suggestion-form"), noun: "sugerencia" },
 };
 
 function setMode({ form, noun }, row) {
@@ -364,6 +375,7 @@ for (const [table, entry] of Object.entries(FORMS)) {
   });
 }
 
+const STATUS = { nueva: "nueva, sin revisar", aceptada: "aceptada, pendiente de hacer", hecha: "hecha", descartada: "descartada" };
 function renderAgent() {
   $("agent").hidden = !isAgent;
   if (!isAgent) return;
@@ -384,6 +396,19 @@ function renderAgent() {
     for (const c of categories) if (c.metacategory_id === m.id) list.append(row("categories", c, `${m.name} › ${c.name}`));
   }
   $("tree").replaceChildren(metas.length ? list : el("p", "Todavía no hay ninguna."));
+  const sent = plainList();
+  sent.append(...suggestions.map((item) => {
+    const li = el("li");
+    li.append(el("b", item.title), el("p", item.reason, "notes"), el("span", `Estado: ${STATUS[item.status]}`, "due"));
+    if (item.reply) li.append(el("p", `Respuesta: ${item.reply}`, "notes"));
+    if (item.status === "nueva") {
+      const actions = el("div", null, "actions");
+      actions.append(action("Editar", item.title, () => setMode(FORMS.suggestions, item)), deleteAction("suggestions", item.id, item.title));
+      li.append(actions);
+    }
+    return li;
+  }));
+  $("suggestions").replaceChildren(suggestions.length ? sent : el("p", "Todavía no hay ninguna."));
 }
 
 function say(text, isError = false) {
@@ -623,10 +648,12 @@ async function load() {
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
       getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
+    const s = members[0]?.role === "agent"
+      ? await getAll("suggestions?select=id,title,reason,status,reply&order=created_at.desc,id.desc") : [];
     if (!session) return; // se pulsó Salir mientras cargaba
     isAgent = members[0]?.role === "agent";
     setChat(members[0]?.agent_whatsapp);
-    metas = m; categories = c; tasks = t;
+    metas = m; categories = c; tasks = t; suggestions = s;
     assignColors();
     render();
     if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);
@@ -656,7 +683,7 @@ function setChat(number) {
 }
 function logout() {
   saveSession(null);
-  metas = []; categories = []; tasks = [];
+  metas = []; categories = []; tasks = []; suggestions = [];
   isAgent = false;
   setChat(null);
   $("agent").hidden = true;
