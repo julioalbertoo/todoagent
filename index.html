@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Mis tareas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #fff; --ink: #1d2420; --muted: #5f6b64; --line: #dde1dc;
+    --accent: #1f6b4a; --on-accent: #fff; --late: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141816; --card: #1e2421; --ink: #e9eeea; --muted: #9daba3; --line: #323a36;
+      --accent: #7fd1a8; --on-accent: #10231a; --late: #ff9d94;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem calc(2rem + env(safe-area-inset-bottom)); }
+  .app-version { margin: 0 0 .5rem; text-align: center; font-size: .8rem; color: var(--muted); }
+  header { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+  h1 { font-size: 1.5rem; margin: 0; flex: 1; }
+  h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+  h2 span { color: var(--muted); font-weight: 400; }
+  button, input, select { font: inherit; color: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: .5rem .8rem; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  #login { max-width: 22rem; margin: 12vh auto 0; display: grid; gap: 1rem; }
+  label { display: grid; gap: .3rem; font-size: .875rem; color: var(--muted); min-width: 0; }
+  label > * { color: var(--ink); font-size: 1rem; width: 100%; }
+  #filters { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  #message { color: var(--muted); margin: 1rem 0; }
+  #message.error { color: var(--late); }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  li { padding: .8rem 1rem; overflow-wrap: anywhere; }
+  li + li { border-top: 1px solid var(--line); }
+  .notes { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; white-space: pre-wrap; }
+  .due { display: block; font-size: .85rem; color: var(--muted); margin-top: .2rem; }
+  .due.late { color: var(--late); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <p class="app-version">V1.0.0</p>
+  <form id="login" hidden>
+    <h1>Mis tareas</h1>
+    <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Entrar</button>
+  </form>
+
+  <section id="app" hidden>
+    <header>
+      <h1>Mis tareas</h1>
+      <button id="reload" type="button">Actualizar</button>
+      <button id="logout" type="button">Salir</button>
+    </header>
+    <div id="filters">
+      <label>Metacategoría<select id="meta"></select></label>
+      <label>Categoría<select id="category"></select></label>
+    </div>
+  </section>
+
+  <p id="message" role="status"></p>
+  <div id="list"></div>
+</main>
+
+<script type="module">
+// La clave publicable es pública por diseño: lo que protege los datos son las reglas RLS de la base de datos.
+const SUPABASE_URL = "https://lmfdpetsqmmymbuwbziw.supabase.co";
+const KEY = "sb_publishable_EjbC1Y2umbq66ZS-ohAu8g_-BlYQHOd";
+const SESSION = "todoagent_session";
+const PAGE = 1000;
+const NONE = "none"; // tareas sin categoría
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, className) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text; // nunca innerHTML: el texto lo escribe el agente
+  if (className) node.className = className;
+  return node;
+};
+
+class SessionError extends Error {}
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
+let metas = [], categories = [], tasks = [];
+
+function saveSession(data) {
+  session = data && {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: Date.now() + data.expires_in * 1000,
+  };
+  if (session) localStorage.setItem(SESSION, JSON.stringify(session));
+  else localStorage.removeItem(SESSION);
+}
+
+async function auth(grant, body) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, {
+    method: "POST",
+    headers: { apikey: KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 400 || res.status === 401 || res.status === 403) throw new SessionError();
+  if (!res.ok) throw new Error(`Error ${res.status} al entrar`);
+  saveSession(await res.json());
+}
+
+let refreshing = null;
+function refresh() {
+  refreshing ??= auth("refresh_token", { refresh_token: session.refresh_token })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+async function getAll(path) {
+  const rows = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}&limit=${PAGE}&offset=${offset}`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Accept-Profile": "todoagent" },
+      cache: "no-store",
+    });
+    if (res.status === 401) throw new SessionError();
+    if (!res.ok) throw new Error(`Error ${res.status} al leer las tareas`);
+    const page = await res.json();
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
+function say(text, isError = false) {
+  $("message").textContent = text;
+  $("message").classList.toggle("error", isError);
+}
+
+function show(loggedIn) {
+  $("login").hidden = loggedIn;
+  $("app").hidden = !loggedIn;
+  if (!loggedIn) $("list").replaceChildren();
+}
+
+function fill(select, options) {
+  const previous = select.value;
+  select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
+  select.value = options.some(([value]) => value === previous) ? previous : "";
+}
+
+const metaName = (id) => metas.find((m) => m.id === id)?.name ?? "";
+
+function renderFilters() {
+  fill($("meta"), [["", "Todas"], ...metas.map((m) => [String(m.id), m.name])]);
+  const meta = $("meta").value;
+  const visible = categories.filter((c) => !meta || String(c.metacategory_id) === meta);
+  const options = visible.map((c) => [String(c.id), meta ? c.name : `${c.name} (${metaName(c.metacategory_id)})`]);
+  if (!meta && tasks.some((t) => t.category_id == null)) options.push([NONE, "Sin categoría"]);
+  fill($("category"), [["", "Todas"], ...options]);
+}
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function renderTask(task) {
+  const li = el("li", task.title);
+  if (task.notes) li.append(el("p", task.notes, "notes"));
+  if (task.due_date) {
+    const [y, m, d] = task.due_date.split("-").map(Number);
+    const date = new Date(y, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+    const late = task.due_date < today();
+    li.append(el("span", `${late ? "Venció el" : "Para el"} ${date}`, late ? "due late" : "due"));
+  }
+  return li;
+}
+
+function render() {
+  renderFilters();
+  const meta = $("meta").value, category = $("category").value;
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const groups = new Map();
+  let shown = 0;
+  for (const task of tasks) {
+    const cat = byId.get(task.category_id);
+    if (meta && String(cat?.metacategory_id) !== meta) continue;
+    if (category && (cat ? String(cat.id) : NONE) !== category) continue;
+    const title = cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
+    if (!groups.has(title)) groups.set(title, []);
+    groups.get(title).push(task);
+    shown++;
+  }
+  const sections = [...groups].sort(([a], [b]) => a.localeCompare(b, "es")).map(([title, items]) => {
+    const section = el("section");
+    const heading = el("h2", `${title} `);
+    heading.append(el("span", String(items.length)));
+    const list = el("ul");
+    list.append(...items.map(renderTask));
+    section.append(heading, list);
+    return section;
+  });
+  $("list").replaceChildren(...sections);
+  if (shown) say(shown === 1 ? "1 tarea pendiente" : `${shown} tareas pendientes`);
+  else say(tasks.length ? "No hay tareas pendientes con este filtro." : "No tienes tareas pendientes.");
+}
+
+async function load() {
+  show(true);
+  $("reload").disabled = true;
+  if (!tasks.length) say("Cargando…");
+  try {
+    if (session.expires_at < Date.now() + 60_000) await refresh();
+    const [members, m, c, t] = await Promise.all([
+      getAll("members?select=role&order=user_id"),
+      getAll("metacategories?select=id,name&order=name,id"),
+      getAll("categories?select=id,name,metacategory_id&order=name,id"),
+      getAll("tasks?select=id,title,notes,due_date,category_id&done=is.false&order=due_date.asc.nullslast,id"),
+    ]);
+    if (!session) return; // se pulsó Salir mientras cargaba
+    metas = m; categories = c; tasks = t;
+    render();
+    if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);
+  } catch (error) {
+    if (!session) return;
+    if (error instanceof SessionError) {
+      logout();
+      say("La sesión ha caducado. Vuelve a entrar.", true);
+    } else {
+      say(error instanceof TypeError ? "Sin conexión. Prueba a actualizar." : error.message, true);
+    }
+  } finally {
+    $("reload").disabled = false;
+  }
+}
+
+function logout() {
+  saveSession(null);
+  metas = []; categories = []; tasks = [];
+  show(false);
+  say("");
+}
+
+$("login").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter ?? $("login").querySelector("button");
+  button.disabled = true;
+  say("Entrando…");
+  try {
+    await auth("password", { email: $("email").value.trim(), password: $("password").value });
+    $("password").value = "";
+    await load();
+  } catch (error) {
+    say(error instanceof SessionError ? "Usuario o contraseña incorrectos."
+      : error instanceof TypeError ? "Sin conexión. Inténtalo de nuevo." : error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+$("logout").addEventListener("click", logout);
+$("reload").addEventListener("click", load);
+$("meta").addEventListener("change", render);
+$("category").addEventListener("change", render);
+// Al volver a la pestaña se recogen las tareas nuevas del agente.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && session) load(); });
+
+if (session) load(); else show(false);
+</script>
+</body>
+</html>

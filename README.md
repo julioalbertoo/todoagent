@@ -1,1 +1,19 @@
 # todoagent
+
+Lista de tareas que **escribe un agente (Instinct)** y **tú solo consultas**. Es como un tablón: Instinct cuelga las notas y tú las miras.
+
+- **`index.html`**: la web completa, en un solo archivo. Muestra las tareas pendientes, con filtros por metacategoría y categoría.
+- **`INSTINCT.md`**: instrucciones de la API para el agente.
+
+## Base de datos
+
+Usa el esquema `todoagent` del proyecto Supabase de Muscledex.
+
+- `metacategories` → `categories` → `tasks`
+- `members`: quién puede entrar y con qué papel: `agent` (lee y escribe) o `viewer` (solo lee).
+
+Los permisos los aplica la base de datos (RLS), no la web. Las contraseñas las guarda cifradas Supabase Auth; no van en este repositorio.
+
+## Publicar
+
+En GitHub: **Settings → Pages → Deploy from a branch → `main` / root**.
