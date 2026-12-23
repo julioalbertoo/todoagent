@@ -136,7 +136,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.17.0</p>
+  <p class="app-version">V1.17.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -469,7 +469,10 @@ function renderFilters() {
   fill($("category"), [["", "Todas"], ...options]);
 }
 
-const longDate = (date) => date.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+// El año solo se escribe si falta o ha pasado un año o más: así las fechas quedan cortas y sin dudas.
+const longDate = (date) => date.toLocaleDateString("es", {
+  day: "numeric", month: "long", year: Math.abs(date - Date.now()) < 364 * 864e5 ? undefined : "numeric",
+});
 function today(plusDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + plusDays);
