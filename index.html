@@ -126,7 +126,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.14.0</p>
+  <p class="app-version">V1.14.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -176,7 +176,7 @@
       <div id="sort" role="group" aria-labelledby="sort-label">
         <span id="sort-label">Ordenar por</span>
         <button type="button" data-sort="category" aria-pressed="true">Categoría</button>
-        <button type="button" data-sort="priority" aria-pressed="true">Prioridad</button>
+        <button type="button" data-sort="priority" aria-pressed="false">Prioridad</button>
         <button type="button" data-sort="date" aria-pressed="false">Fecha límite</button>
       </div>
     </div>
@@ -225,7 +225,7 @@ class SessionError extends Error {}
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION)); } catch { /* sesión dañada: se pide entrar */ }
 let metas = [], categories = [], tasks = [];
-const DEFAULT_SORTS = ["category", "priority"];
+const DEFAULT_SORTS = ["category"];
 let suggestions = []; // buzón de mejoras: solo lo carga el agente
 let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
