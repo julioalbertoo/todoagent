@@ -51,11 +51,13 @@
   #agent-message { margin: 0; font-weight: 600; color: var(--accent); }
   #agent-message.error { color: var(--late); }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  .chip { display: inline-block; padding: .15rem .65rem; border-radius: 8px; background: var(--tone, var(--line)); color: var(--tone-ink, var(--ink)); }
+  .toned { border-left: 6px solid var(--tone, var(--line)); }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.1.0</p>
+  <p class="app-version">V1.2.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -276,7 +278,8 @@ function renderAgent() {
   fill(FORMS.tasks.form.elements.category_id, [["", "Sin categoría"],
     ...categories.map((c) => [String(c.id), `${metaName(c.metacategory_id)} › ${c.name}`]).sort((a, b) => a[1].localeCompare(b[1], "es"))]);
   const row = (table, item, label) => {
-    const li = el("li", label);
+    const li = el("li");
+    li.append(paint(el("span", label, "chip"), item.metacategory_id ?? item.id, item.metacategory_id ? item.id : undefined));
     const actions = el("div", null, "actions");
     actions.append(action("Editar", label, () => setMode(FORMS[table], item)), deleteAction(table, item.id, label));
     li.append(actions);
@@ -305,6 +308,40 @@ function fill(select, options) {
   const previous = select.value;
   select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
   select.value = options.some(([value]) => value === previous) ? previous : "";
+}
+
+// Colores automáticos: una familia por metacategoría y un tono por categoría dentro de ella.
+const HUES = [350, 300, 250, 150, 60, 195, 25, 100]; // rosa, violeta, azul, verde, naranja, turquesa, rojo, amarillo
+const TONES = [[.86, .08], [.74, .15], [.92, .045], [.80, .115], [.68, .17]]; // [claridad, intensidad]
+let metaHue = new Map(), categoryTone = new Map();
+
+// Reparte huecos por orden de id: lo nuevo no cambia el color de lo que ya existía.
+// Solo se repite un hueco cuando ya están todos usados.
+function assign(items, size) {
+  const slots = new Map();
+  let used = new Set();
+  for (const { id } of [...items].sort((a, b) => a.id - b.id)) {
+    if (used.size === size) used = new Set();
+    let slot = id % size;
+    while (used.has(slot)) slot = (slot + 1) % size;
+    used.add(slot);
+    slots.set(id, slot);
+  }
+  return slots;
+}
+
+function assignColors() {
+  metaHue = assign(metas, HUES.length);
+  categoryTone = new Map(metas.flatMap((m) => [...assign(categories.filter((c) => c.metacategory_id === m.id), TONES.length)]));
+}
+
+function paint(node, metaId, categoryId) {
+  if (!metaHue.has(metaId)) return node; // sin categoría: gris
+  const hue = HUES[metaHue.get(metaId)];
+  const [light, chroma] = TONES[categoryTone.get(categoryId) ?? 1];
+  node.style.setProperty("--tone", `oklch(${light} ${chroma} ${hue})`);
+  node.style.setProperty("--tone-ink", `oklch(.25 .07 ${hue})`);
+  return node;
 }
 
 const metaName = (id) => metas.find((m) => m.id === id)?.name ?? "";
@@ -363,9 +400,11 @@ function render() {
   }
   const sections = [...groups].sort(([a], [b]) => a.localeCompare(b, "es")).map(([title, items]) => {
     const section = el("section");
-    const heading = el("h2", `${title} `);
-    heading.append(el("span", String(items.length)));
-    const list = el("ul");
+    const cat = byId.get(items[0].category_id);
+    const heading = el("h2");
+    const chip = paint(el("b", title, "chip"), cat?.metacategory_id, cat?.id);
+    heading.append(chip, " ", el("span", String(items.length)));
+    const list = paint(el("ul", null, "toned"), cat?.metacategory_id, cat?.id);
     list.append(...items.map(renderTask));
     section.append(heading, list);
     return section;
@@ -391,6 +430,7 @@ async function load() {
     if (!session) return; // se pulsó Salir mientras cargaba
     isAgent = members[0]?.role === "agent";
     metas = m; categories = c; tasks = t;
+    assignColors();
     render();
     if (!members.length) say("Esta cuenta no tiene acceso a la lista.", true);
   } catch (error) {

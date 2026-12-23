@@ -24,3 +24,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
+
+## Colores
+
+- Los asigna sola la web: una familia por metacategoría y un tono por categoría. No tienes que elegirlos.
