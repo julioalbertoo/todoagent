@@ -14,7 +14,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 2. **Mirar qué existe:** en "Metacategorías y categorías existentes". Reutiliza las que haya antes de crear otras.
 3. **Crear metacategoría:** formulario "Nueva metacategoría" → **Crear metacategoría**.
 4. **Crear categoría:** formulario "Nueva categoría", elige su metacategoría → **Crear categoría**.
-5. **Crear tarea:** formulario "Nueva tarea", con título, categoría y, si hace falta, fecha y notas → **Crear tarea**.
+5. **Crear tarea:** formulario "Nueva tarea", con título, categoría, prioridad (alta, media o baja) y, si hace falta, fecha límite y notas → **Crear tarea**.
 6. **Comprobar:** arriba de los formularios sale un mensaje, por ejemplo "Creada la tarea: Comprar leche". Si sale un error, no se ha guardado.
 
 ## Cambiar algo
@@ -22,6 +22,8 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Completar:** botón **Completar** de la tarea. Una tarea terminada se completa, no se borra.
 - **Reabrir:** en "Tareas que se muestran", elige **Completadas** y pulsa **Reabrir**.
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
+- **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
+- **Ordenar:** las de prioridad alta salen siempre antes. Entre tareas de la misma prioridad, usa **Subir** y **Bajar** (no salen con "Ordenar por: Fecha límite").
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
 

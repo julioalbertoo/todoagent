@@ -53,11 +53,16 @@
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
   .chip { display: inline-block; padding: .15rem .65rem; border-radius: 8px; background: var(--tone, var(--line)); color: var(--tone-ink, var(--ink)); }
   .toned { border-left: 6px solid var(--tone, var(--line)); }
+  #filters .wide { grid-column: 1 / -1; }
+  .priority { display: inline-block; margin-right: .5rem; padding: 0 .5rem; border: 1px solid currentColor; border-radius: 6px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .priority.high { color: var(--late); }
+  li > .chip { font-size: .8rem; }
+  li > .chip.block { display: table; margin-top: .35rem; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.2.0</p>
+  <p class="app-version">V1.3.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -77,6 +82,7 @@
         <h2>Nueva tarea</h2>
         <label>Título de la tarea<input name="title" maxlength="500" required></label>
         <label>Categoría de la tarea<select name="category_id"></select></label>
+        <label>Prioridad de la tarea<select name="priority"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select></label>
         <label>Fecha límite (opcional)<input name="due_date" type="date"></label>
         <label>Notas (opcional)<textarea name="notes" rows="2"></textarea></label>
         <div class="actions"><button class="primary">Crear tarea</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
@@ -98,6 +104,7 @@
     <div id="filters">
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
+      <label class="wide">Ordenar por<select id="sort"><option value="category">Categoría</option><option value="priority">Prioridad</option><option value="date">Fecha límite</option></select></label>
     </div>
   </section>
 
@@ -262,6 +269,7 @@ for (const [table, entry] of Object.entries(FORMS)) {
     const name = body.title ?? body.name;
     if (!name) return tell("El nombre no puede estar vacío.", true);
     if ("category_id" in body) body.category_id = body.category_id ? Number(body.category_id) : null;
+    if ("priority" in body) body.priority = Number(body.priority);
     if ("due_date" in body) body.due_date ||= null;
     if ("metacategory_id" in body) body.metacategory_id = Number(body.metacategory_id);
     const id = form.dataset.id;
@@ -360,14 +368,33 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function renderTask(task) {
-  const li = el("li", task.title);
+const byPriority = (a, b) => a.priority - b.priority || a.position - b.position || a.id - b.id;
+const byDate = (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || byPriority(a, b);
+
+// Nueva posición para subir (-1) o bajar (+1) un puesto entre las tareas de su misma prioridad.
+// Devuelve null si ya está en el extremo.
+function movedPosition(task, items, step) {
+  const peers = items.filter((t) => t.priority === task.priority);
+  const index = peers.indexOf(task);
+  const next = peers[index + step], after = peers[index + 2 * step];
+  if (!next) return null;
+  return after ? (next.position + after.position) / 2 : next.position + step;
+}
+
+// items: las tareas que se ven en su mismo bloque, ya ordenadas. chip: etiqueta de categoría, si hace falta.
+function renderTask(task, items, chip) {
+  const li = el("li");
+  if (task.priority === 1) li.append(el("span", "Prioridad alta", "priority high"));
+  if (task.priority === 3) li.append(el("span", "Prioridad baja", "priority"));
+  li.append(el("span", task.title, "title"));
+  if (chip) li.append(chip);
   if (task.notes) li.append(el("p", task.notes, "notes"));
   if (task.due_date) {
     const [y, m, d] = task.due_date.split("-").map(Number);
     const date = new Date(y, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
     const late = task.due_date < today();
-    li.append(el("span", `${late ? "Venció el" : "Para el"} ${date}`, late ? "due late" : "due"));
+    const text = late ? `Venció el ${date}` : task.due_date === today() ? "Vence hoy" : `Fecha límite: ${date}`;
+    li.append(el("span", text, task.due_date <= today() ? "due late" : "due"));
   }
   if (isAgent) {
     const actions = el("div", null, "actions");
@@ -375,6 +402,11 @@ function renderTask(task) {
       action(task.done ? "Reabrir" : "Completar", task.title, (button) =>
         change(button, `${task.done ? "Reabierta" : "Completada"}: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { done: !task.done })),
       action("Editar", task.title, () => setMode(FORMS.tasks, task)),
+      ...(task.done || $("sort").value === "date" ? [] : [["Subir", -1], ["Bajar", 1]].flatMap(([text, step]) => {
+        const position = movedPosition(task, items, step);
+        return position == null ? [] : [action(text, task.title, (button) =>
+          change(button, `Movida: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { position }))];
+      })),
       deleteAction("tasks", task.id, task.title),
     );
     li.append(actions);
@@ -387,28 +419,43 @@ function render() {
   renderAgent();
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const groups = new Map();
-  let shown = 0;
-  for (const task of tasks) {
+  const sort = $("sort").value;
+  const catTitle = (cat) => cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
+  const chipFor = (cat, tag, className) => paint(el(tag, catTitle(cat), className), cat?.metacategory_id, cat?.id);
+  const visible = tasks.filter((task) => {
     const cat = byId.get(task.category_id);
-    if (meta && String(cat?.metacategory_id) !== meta) continue;
-    if (category && (cat ? String(cat.id) : NONE) !== category) continue;
-    const title = cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
-    if (!groups.has(title)) groups.set(title, []);
-    groups.get(title).push(task);
-    shown++;
+    if (meta && String(cat?.metacategory_id) !== meta) return false;
+    return !category || (cat ? String(cat.id) : NONE) === category;
+  }).sort(sort === "date" ? byDate : byPriority);
+  const shown = visible.length;
+  let sections = [];
+  if (sort === "category") {
+    const groups = new Map();
+    for (const task of visible) {
+      const cat = byId.get(task.category_id);
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(task);
+    }
+    // Las tareas sin categoría, al final.
+    sections = [...groups].sort(([a], [b]) => !a - !b || catTitle(a).localeCompare(catTitle(b), "es")).map(([cat, items]) => {
+      const section = el("section");
+      const heading = el("h2");
+      heading.append(chipFor(cat, "b", "chip"), " ", el("span", String(items.length)));
+      const list = paint(el("ul", null, "toned"), cat?.metacategory_id, cat?.id);
+      list.append(...items.map((t) => renderTask(t, items)));
+      section.append(heading, list);
+      return section;
+    });
+  } else if (shown) {
+    const list = el("ul");
+    list.append(...visible.map((t) => {
+      const cat = byId.get(t.category_id);
+      const li = renderTask(t, visible, chipFor(cat, "span", "chip block"));
+      li.classList.add("toned");
+      return paint(li, cat?.metacategory_id, cat?.id);
+    }));
+    sections = [list];
   }
-  const sections = [...groups].sort(([a], [b]) => a.localeCompare(b, "es")).map(([title, items]) => {
-    const section = el("section");
-    const cat = byId.get(items[0].category_id);
-    const heading = el("h2");
-    const chip = paint(el("b", title, "chip"), cat?.metacategory_id, cat?.id);
-    heading.append(chip, " ", el("span", String(items.length)));
-    const list = paint(el("ul", null, "toned"), cat?.metacategory_id, cat?.id);
-    list.append(...items.map(renderTask));
-    section.append(heading, list);
-    return section;
-  });
   $("list").replaceChildren(...sections);
   const kind = $("state").value === "true" ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
@@ -425,7 +472,7 @@ async function load() {
       getAll("members?select=role&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
-      getAll(`tasks?select=id,title,notes,due_date,category_id,done&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
+      getAll(`tasks?select=id,title,notes,due_date,category_id,done,priority,position&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     if (!session) return; // se pulsó Salir mientras cargaba
     isAgent = members[0]?.role === "agent";
@@ -479,6 +526,7 @@ $("reload").addEventListener("click", load);
 $("state").addEventListener("change", load);
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
+$("sort").addEventListener("change", render);
 // Al volver a la pestaña se recogen las tareas nuevas del agente.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && session) load(); });
 
