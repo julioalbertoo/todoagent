@@ -109,8 +109,8 @@
   .pills { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
   .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
-  .author { display: inline-flex; align-items: center; gap: .2rem; margin-left: .1rem; vertical-align: middle; color: color-mix(in srgb, var(--tone-ink) 88%, var(--tone)); font-size: .625rem; }
-  .author span { display: grid; place-items: center; width: 1.5em; height: 1.5em; border: 1px solid color-mix(in srgb, var(--tone-ink) 25%, transparent); border-radius: 50%; line-height: 1; }
+  .author { display: inline-flex; align-items: center; gap: .2rem; margin-left: .1rem; vertical-align: middle; color: color-mix(in srgb, var(--tone-ink) 25%, transparent); font-size: .625rem; }
+  .author span { display: grid; place-items: center; width: 1.5em; height: 1.5em; border: 1px solid currentColor; border-radius: 50%; line-height: 1; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
   /* Lo que vence hoy o ya venció va del amarillo del sol, igual de día que de noche. */
@@ -141,7 +141,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.21.1</p>
+  <p class="app-version">V1.21.2</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
