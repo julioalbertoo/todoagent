@@ -6,70 +6,100 @@
 <meta name="color-scheme" content="light dark">
 <title>Mis tareas</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
 <style>
   :root {
-    --bg: #f4f5f2; --card: #fff; --ink: #1d2420; --muted: #5f6b64; --line: #dde1dc;
-    --accent: #1f6b4a; --on-accent: #fff; --late: #b3261e;
+    --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #566b90; --line: #d5e0f0;
+    --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f; --late-band: #7d1606;
+    --pill: #ffdc62; --on-pill: #4d3c00; --no-tone: #e8edf4;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #141816; --card: #1e2421; --ink: #e9eeea; --muted: #9daba3; --line: #323a36;
-      --accent: #7fd1a8; --on-accent: #10231a; --late: #ff9d94;
+      --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #a9bbd8; --line: #2c4166;
+      --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c; --late-band: #ffb9ac;
+      --pill: #f3d674; --on-pill: #3a2d00; --no-tone: #223049;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
-  main { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem calc(2rem + env(safe-area-inset-bottom)); }
-  .app-version { margin: 0 0 .5rem; text-align: center; font-size: .8rem; color: var(--muted); }
-  header { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
-  h1 { font-size: 1.5rem; margin: 0; flex: 1; }
-  h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
-  h2 span { color: var(--muted); font-weight: 400; }
-  button, input, select { font: inherit; color: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: .5rem .8rem; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 16px/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
+  /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
+  main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; }
+  main > :not(#list, #sea) { margin-inline: var(--side); }
+  .app-version { position: absolute; top: 1.6rem; right: 0; margin-block: 0; font-size: .8rem; color: var(--muted); }
+  h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
+  h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; font-weight: 700; }
+  h2 span { font-size: 1rem; font-weight: 500; }
+  button, input, select, textarea { font: inherit; color: inherit; min-height: 44px; border-radius: 22px; border: 1px solid transparent; background: var(--field); padding: .5rem 1rem; }
+  textarea { border-radius: 16px; }
   button { cursor: pointer; }
   button:disabled { opacity: .6; cursor: default; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
-  #login { max-width: 22rem; margin: 12vh auto 0; display: grid; gap: 1rem; }
-  label { display: grid; gap: .3rem; font-size: .875rem; color: var(--muted); min-width: 0; }
-  label > * { color: var(--ink); font-size: 1rem; width: 100%; }
+  .primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  label { display: grid; gap: .25rem; font-size: .85rem; color: var(--muted); min-width: 0; }
+  label > * { color: var(--ink); font-size: 1rem; width: 100%; min-width: 0; }
+  main > #login { width: min(22rem, 100% - 2.5rem); margin: 12vh auto 0; display: grid; gap: 1rem; }
+
   #filters { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-  #message { color: var(--muted); margin: 1rem 0; }
+  #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem .5rem; }
+  #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
+  #sort button { padding: .5rem .1rem; font-size: .875rem; }
+  #sort button::before { content: attr(data-order); }
+  #sort [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  #status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin-block: .5rem; font-size: .9rem; }
+  #message { margin: 0; color: var(--muted); }
   #message.error { color: var(--late); }
-  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  li { padding: .8rem 1rem; overflow-wrap: anywhere; }
-  li + li { border-top: 1px solid var(--line); }
-  .notes { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; white-space: pre-wrap; }
-  .due { display: block; font-size: .85rem; color: var(--muted); margin-top: .2rem; }
-  .due.late { color: var(--late); font-weight: 600; }
-  textarea { font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: .5rem .8rem; }
+  #reload { background: none; padding: 0; font-weight: 700; }
+
+  /* Olas: cada franja asoma su borde superior sobre la anterior. */
+  .band, #sea { position: relative; padding: .6rem var(--side) 1.9rem; }
+  .band::before, #sea::before {
+    content: ""; position: absolute; inset: -21px 0 auto; height: 22px; background: inherit; pointer-events: none;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x;
+  }
+  #list { margin-top: 1.1rem; }
+  .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
+  @media (prefers-color-scheme: dark) {
+    .band, .chip { --tone: var(--tone-dark, var(--no-tone)); --tone-ink: var(--ink-dark, var(--ink)); }
+  }
+  .band { background: var(--tone); }
+  .band h2, .band .notes, .band .due { color: var(--tone-ink); }
+  .band .due.late { color: var(--late-band); }
+  .band li + li { border-top: 1px solid color-mix(in srgb, var(--tone-ink) 18%, transparent); }
+  .band.plain { --tone: var(--bg); --tone-ink: var(--muted); padding-top: 0; }
+  .band.plain::before { content: none; }
+  .band.plain .due.late { color: var(--late); }
+  #sea { flex: 1; min-height: 9rem; margin-top: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); background: var(--sea); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
+  #login:not([hidden]) ~ #sea { flex: none; min-height: 24vh; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: .65rem 0; overflow-wrap: anywhere; }
+  .row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+  .title { min-width: 0; }
+  .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; font-size: .8rem; font-weight: 700; }
+  .priority.high { background: var(--pill); border-color: transparent; color: var(--on-pill); }
+  .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
+  .due { display: block; margin-top: .15rem; font-size: .875rem; }
+  .due.late { font-weight: 700; }
+  .chip { display: inline-block; padding: .1rem .65rem; border-radius: 12px; background: var(--tone); color: var(--tone-ink); font-weight: 700; }
+  .row + .chip { margin-top: .35rem; font-size: .8rem; }
+
   #agent { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
-  #agent form { display: grid; gap: .75rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  #agent h2 { margin: 0; }
+  #agent form { display: grid; gap: .75rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+  #agent li + li { border-top: 1px solid var(--line); }
   #agent-message:empty { display: none; }
-  #agent-message { margin: 0; font-weight: 600; color: var(--accent); }
+  #agent-message { margin: 0; font-weight: 700; color: var(--accent); }
   #agent-message.error { color: var(--late); }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
-  .chip { display: inline-block; padding: .15rem .65rem; border-radius: 8px; background: var(--tone, var(--line)); color: var(--tone-ink, var(--ink)); }
-  .toned { border-left: 6px solid var(--tone, var(--line)); }
-  #filters .wide { grid-column: 1 / -1; }
-  .priority { display: inline-block; margin-right: .5rem; padding: 0 .5rem; border: 1px solid currentColor; border-radius: 6px; font-size: .8rem; font-weight: 600; color: var(--muted); }
-  .priority.high { color: var(--late); }
-  li > .chip { font-size: .8rem; }
-  li > .chip.block { display: table; margin-top: .35rem; }
-  #exit { margin-top: 3rem; text-align: center; font-size: .85rem; color: var(--muted); }
-  #exit button { background: none; border-color: transparent; text-decoration: underline; }
-  #sort { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem .5rem; }
-  #sort-label { grid-column: 1 / -1; font-size: .875rem; color: var(--muted); }
-  #sort button { padding: .5rem .1rem; font-size: .925rem; }
-  #sort button::before { content: attr(data-order); }
-  #sort [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  #exit { text-align: center; font-size: .875rem; }
+  #exit button { background: none; text-decoration: underline; }
+  #exit :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.4.0</p>
+  <p class="app-version">V1.5.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -78,10 +108,7 @@
   </form>
 
   <section id="app" hidden>
-    <header>
-      <h1>Mis tareas</h1>
-      <button id="reload" type="button">Actualizar</button>
-    </header>
+    <h1>Mis tareas</h1>
     <section id="agent" aria-label="Gestión de tareas" hidden>
       <p id="agent-message" role="status"></p>
       <form id="task-form">
@@ -110,7 +137,7 @@
     <div id="filters">
       <label>Metacategoría<select id="meta"></select></label>
       <label>Categoría<select id="category"></select></label>
-      <div id="sort" class="wide" role="group" aria-labelledby="sort-label">
+      <div id="sort" role="group" aria-labelledby="sort-label">
         <span id="sort-label">Ordenar por</span>
         <button type="button" data-sort="category" aria-pressed="true">Categoría</button>
         <button type="button" data-sort="priority" aria-pressed="true">Prioridad</button>
@@ -119,14 +146,19 @@
     </div>
   </section>
 
-  <p id="message" role="status"></p>
+  <div id="status">
+    <p id="message" role="status"></p>
+    <button id="reload" type="button" hidden>Actualizar</button>
+  </div>
   <div id="list"></div>
-  <footer id="exit" hidden>
-    <button id="logout" type="button">Salir</button>
-    <div id="exit-confirm" role="group" aria-labelledby="exit-question" hidden>
-      <span id="exit-question">¿Seguro que quieres salir?</span>
-      <button id="exit-yes" type="button">Sí, salir</button>
-      <button id="exit-no" type="button">Cancelar</button>
+  <footer id="sea">
+    <div id="exit" hidden>
+      <button id="logout" type="button">Salir</button>
+      <div id="exit-confirm" role="group" aria-labelledby="exit-question" hidden>
+        <span id="exit-question">¿Seguro que quieres salir?</span>
+        <button id="exit-yes" type="button">Sí, salir</button>
+        <button id="exit-no" type="button">Cancelar</button>
+      </div>
     </div>
   </footer>
 </main>
@@ -329,6 +361,7 @@ function say(text, isError = false) {
 function show(loggedIn) {
   $("login").hidden = loggedIn;
   $("app").hidden = !loggedIn;
+  $("reload").hidden = !loggedIn;
   if ($("exit").hidden === loggedIn) askExit(false);
   $("exit").hidden = !loggedIn;
   if (!loggedIn) $("list").replaceChildren();
@@ -341,8 +374,10 @@ function fill(select, options) {
 }
 
 // Colores automáticos: una familia por metacategoría y un tono por categoría dentro de ella.
-const HUES = [350, 300, 250, 150, 60, 195, 25, 100]; // rosa, violeta, azul, verde, naranja, turquesa, rojo, amarillo
-const TONES = [[.86, .08], [.74, .15], [.92, .045], [.80, .115], [.68, .17]]; // [claridad, intensidad]
+const HUES = [200, 35, 300, 150, 85, 252, 350, 120]; // turquesa, coral, lila, alga, arena, mar, rosa, lima
+// [claridad, intensidad] de cada tono, para el modo claro y para el oscuro
+const TONES = [[.96, .025], [.89, .055], [.93, .04], [.91, .05], [.85, .07]];
+const NIGHT = [[.27, .045], [.36, .07], [.31, .055], [.33, .06], [.40, .08]];
 let metaHue = new Map(), categoryTone = new Map();
 
 // Reparte huecos por orden de id: lo nuevo no cambia el color de lo que ya existía.
@@ -368,9 +403,11 @@ function assignColors() {
 function paint(node, metaId, categoryId) {
   if (!metaHue.has(metaId)) return node; // sin categoría: gris
   const hue = HUES[metaHue.get(metaId)];
-  const [light, chroma] = TONES[categoryTone.get(categoryId) ?? 1];
-  node.style.setProperty("--tone", `oklch(${light} ${chroma} ${hue})`);
-  node.style.setProperty("--tone-ink", `oklch(.25 .07 ${hue})`);
+  const tone = categoryTone.get(categoryId) ?? 1;
+  node.style.setProperty("--tone-light", `oklch(${TONES[tone].join(" ")} ${hue})`);
+  node.style.setProperty("--tone-dark", `oklch(${NIGHT[tone].join(" ")} ${hue})`);
+  node.style.setProperty("--ink-light", `oklch(.36 .09 ${hue})`);
+  node.style.setProperty("--ink-dark", `oklch(.91 .05 ${hue})`);
   return node;
 }
 
@@ -418,9 +455,11 @@ function movedPosition(task, items, step) {
 // items: las tareas que se ven en su mismo bloque, ya ordenadas. chip: etiqueta de categoría, si hace falta.
 function renderTask(task, items, chip) {
   const li = el("li");
-  if (task.priority === 1) li.append(el("span", "Prioridad alta", "priority high"));
-  if (task.priority === 3) li.append(el("span", "Prioridad baja", "priority"));
-  li.append(el("span", task.title, "title"));
+  const row = el("div", null, "row");
+  row.append(el("span", task.title, "title"));
+  if (task.priority === 1) row.append(el("span", "Prioridad alta", "priority high"));
+  if (task.priority === 3) row.append(el("span", "Prioridad baja", "priority"));
+  li.append(row);
   if (chip) li.append(chip);
   if (task.notes) li.append(el("p", task.notes, "notes"));
   if (task.due_date) {
@@ -463,7 +502,6 @@ function render() {
   renderAgent();
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const chipFor = (cat, tag, className) => paint(el(tag, catTitle(cat), className), cat?.metacategory_id, cat?.id);
   const visible = tasks.filter((task) => {
     const cat = byId.get(task.category_id);
     if (meta && String(cat?.metacategory_id) !== meta) return false;
@@ -479,10 +517,10 @@ function render() {
       groups.get(cat).push(task);
     }
     sections = [...groups].map(([cat, items]) => {
-      const section = el("section");
-      const heading = el("h2");
-      heading.append(chipFor(cat, "b", "chip"), " ", el("span", String(items.length)));
-      const list = paint(el("ul", null, "toned"), cat?.metacategory_id, cat?.id);
+      const section = paint(el("section", null, "band"), cat?.metacategory_id, cat?.id);
+      const heading = el("h2", `${catTitle(cat)} `);
+      heading.append(el("span", String(items.length)));
+      const list = el("ul");
       list.append(...items.map((t) => renderTask(t, items)));
       section.append(heading, list);
       return section;
@@ -491,11 +529,11 @@ function render() {
     const list = el("ul");
     list.append(...visible.map((t) => {
       const cat = byId.get(t.category_id);
-      const li = renderTask(t, visible, chipFor(cat, "span", "chip block"));
-      li.classList.add("toned");
-      return paint(li, cat?.metacategory_id, cat?.id);
+      return renderTask(t, visible, paint(el("span", catTitle(cat), "chip"), cat?.metacategory_id, cat?.id));
     }));
-    sections = [list];
+    const section = el("section", null, "band plain");
+    section.append(list);
+    sections = [section];
   }
   $("list").replaceChildren(...sections);
   const kind = $("state").value === "true" ? "completada" : "pendiente";

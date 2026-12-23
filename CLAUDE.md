@@ -17,3 +17,9 @@
 - El repositorio es público: nunca guardes aquí contraseñas ni correos personales.
 - El proyecto Supabase es compartido con otras apps: toca solo el esquema `todoagent`.
 - Si cambian los formularios, actualiza `INSTINCT.md`.
+
+## Estilo visual: "De la arena al mar"
+
+- Mediterráneo, minimalista y pastel; el azul cobalto es el único color intenso. Cabecera discreta.
+- Cada categoría es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde está "Salir".
+- Cada metacategoría tiene una familia de color y cada categoría un tono. Debe leerse bien en modo claro y oscuro.
