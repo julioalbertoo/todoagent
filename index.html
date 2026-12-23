@@ -115,7 +115,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.8.0</p>
+  <p class="app-version">V1.9.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -438,18 +438,36 @@ function renderFilters() {
   fill($("category"), [["", "Todas"], ...options]);
 }
 
-function today() {
+function today(plusDays = 0) {
   const d = new Date();
+  d.setDate(d.getDate() + plusDays);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 const categoryOf = (task) => categories.find((c) => c.id === task.category_id);
 const catTitle = (cat) => cat ? `${metaName(cat.metacategory_id)} › ${cat.name}` : "Sin categoría";
 
+// Urgencia de cada categoría: primero las que vencen pronto (o ya vencieron), por fecha;
+// después las que tienen más tareas de prioridad alta y, si empatan, la fecha límite más próxima.
+const SOON_DAYS = 7;
+let urgency = new Map();
+function rankCategories() {
+  const soon = today(SOON_DAYS);
+  urgency = new Map(categories.map((c) => {
+    const pending = tasks.filter((t) => t.category_id === c.id && !t.done);
+    const next = pending.map((t) => t.due_date).filter(Boolean).sort()[0] ?? "9999";
+    return [c.id, { next, soon: next <= soon ? next : "9999", high: pending.filter((t) => t.priority === 1).length }];
+  }));
+}
+function compareUrgency(x, y) {
+  const a = urgency.get(x.id), b = urgency.get(y.id);
+  return a.soon.localeCompare(b.soon) || b.high - a.high || a.next.localeCompare(b.next);
+}
+
 const COMPARE = {
   category: (a, b) => { // las tareas sin categoría, al final
     const x = categoryOf(a), y = categoryOf(b);
-    return !x - !y || catTitle(x).localeCompare(catTitle(y), "es");
+    return !x - !y || (x && x !== y && compareUrgency(x, y)) || catTitle(x).localeCompare(catTitle(y), "es");
   },
   priority: (a, b) => a.priority - b.priority,
   date: (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"),
@@ -518,6 +536,7 @@ function render() {
   renderAgent();
   const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
+  rankCategories();
   const visible = tasks.filter((task) => {
     const cat = byId.get(task.category_id);
     if (meta && String(cat?.metacategory_id) !== meta) return false;
