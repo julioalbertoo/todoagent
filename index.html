@@ -62,24 +62,32 @@
     content: ""; position: absolute; inset: -21px 0 auto -195px; height: 22px; animation: wave 14s linear infinite; background: inherit; pointer-events: none;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12C33 0 65 0 98 12S163 24 195 12V22H0Z'/%3E%3C/svg%3E") 0 0 / 195px 22px repeat-x;
   }
-  /* La ola mide 195px: al desplazarla justo eso, el bucle no se nota. Rápida = hay prioridad alta. */
-  @keyframes wave { to { transform: translateX(195px); } }
+  /* La ola mide 195px (260px si rompe): al desplazarla justo eso, el bucle no se nota. Rápida = hay prioridad alta. */
+  @keyframes wave { to { transform: translateX(var(--wave, 195px)); } }
   .band.urgent::before { animation-duration: 2s; }
-  /* Con fecha límite: la misma ola lisa, pero rompiendo. Avanza hacia donde cae la cresta y se encrespa. */
+  /* Con fecha límite: una ola lisa que sube despacio y rompe, con la cresta enroscada hacia donde avanza.
+     Detrás, otra más suave y translúcida, a distinto ritmo, da profundidad. */
+  .band.dated { --wave: 260px; }
+  .band.dated::before, .band.dated::after { content: ""; position: absolute; inset: -55px 0 auto -260px; height: 64px; background: inherit; pointer-events: none; transform-origin: bottom; }
   .band.dated::before {
-    inset: -47px 0 auto -195px; height: 56px; transform-origin: bottom; animation: wave 8s linear infinite, swell 1.6s ease-in-out infinite alternate;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 56'%3E%3Cpath d='M0 46C32 46 50 37 66 21C80 7 98 0 118 2C143 4 159 20 156 41C150 29 139 22 127 25C113 29 113 44 129 47C150 50 170 46 195 46V56H0Z'/%3E%3C/svg%3E") 0 0 / 195px 56px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 195 56'%3E%3Cpath d='M0 46C32 46 50 37 66 21C80 7 98 0 118 2C143 4 159 20 156 41C150 29 139 22 127 25C113 29 113 44 129 47C150 50 170 46 195 46V56H0Z'/%3E%3C/svg%3E") 0 0 / 195px 56px repeat-x;
+    animation: wave 11s linear infinite, swell 3.2s ease-in-out infinite alternate;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 64'%3E%3Cpath d='M0 54C50 54 82 44 108 25C126 12 146 4 166 5C190 6 207 19 209 37C209 39.5 206.5 40 205.5 38C200 27 190 21 179 22C164 23.5 157 35 163 45C168 53 184 56 205 55.5C225 55 240 54 260 54V64H0Z'/%3E%3C/svg%3E") 0 0 / 260px 64px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 64'%3E%3Cpath d='M0 54C50 54 82 44 108 25C126 12 146 4 166 5C190 6 207 19 209 37C209 39.5 206.5 40 205.5 38C200 27 190 21 179 22C164 23.5 157 35 163 45C168 53 184 56 205 55.5C225 55 240 54 260 54V64H0Z'/%3E%3C/svg%3E") 0 0 / 260px 64px repeat-x;
   }
-  .band.dated.urgent::before { animation-duration: 2s, .7s; }
-  @keyframes swell { from { scale: 1 .8; } to { scale: 1 1.12; } }
-  .band:has(+ .dated) { padding-bottom: 3.9rem; }
-  .band.dated:first-child { margin-top: 2.9rem; }
+  .band.dated::after {
+    opacity: .5; animation: wave 17s linear infinite;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 64'%3E%3Cpath d='M0 50C45 50 75 24 130 24S215 50 260 50V64H0Z'/%3E%3C/svg%3E") 0 0 / 260px 64px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 64'%3E%3Cpath d='M0 50C45 50 75 24 130 24S215 50 260 50V64H0Z'/%3E%3C/svg%3E") 0 0 / 260px 64px repeat-x;
+  }
+  .band.dated.urgent::before { animation-duration: 2.7s, 1.4s; }
+  .band.dated.urgent::after { animation-duration: 4.5s; }
+  @keyframes swell { from { scale: 1 .86; } to { scale: 1 1.04; } }
+  .band:has(+ .dated) { padding-bottom: 4.4rem; }
+  .band.dated:first-child { margin-top: 3.5rem; }
   .band h2, .band ul { position: relative; z-index: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .band.band::before, .band.dated.dated::before, #sea::before { animation: none; }
+    .band.band::before, .band.dated.dated::before, .band.dated.dated::after, #sea::before { animation: none; }
     #waves { display: none; }
   }
-  main.calm :is(.band, #sea)::before { animation-play-state: paused !important; }
+  main.calm :is(.band, #sea)::before, main.calm .band::after { animation-play-state: paused !important; }
   #list { margin-top: 1.1rem; }
   .band, .chip { --tone: var(--tone-light, var(--no-tone)); --tone-ink: var(--ink-light, var(--ink)); }
   @media (prefers-color-scheme: dark) {
@@ -126,7 +134,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.14.2</p>
+  <p class="app-version">V1.14.3</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
