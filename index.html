@@ -47,11 +47,15 @@
   #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, 40%), 100%), 1fr)); gap: .75rem; }
   #search-box { grid-column: 1 / -1; }
   #search { appearance: none; }
+  #metas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+  #metas button { max-width: 100%; padding: .5rem .9rem; border-color: var(--edge); font-size: .875rem; overflow-wrap: anywhere; }
   #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(5.4rem, 28%), 100%), 1fr)); gap: .25rem .5rem; }
-  #sort-label { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
+  #sort-label { grid-column: 1 / -1; }
+  #metas-label { width: 100%; }
+  #sort-label, #metas-label { font-size: .85rem; color: var(--muted); }
   #sort button { padding: .5rem .1rem; font-size: .875rem; }
   #sort button::before { content: attr(data-order); }
-  #sort [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  #filters [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
   #status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin-block: .5rem; font-size: .9rem; }
   #message { margin: 0; color: var(--muted); }
   #message.error { color: var(--late); }
@@ -167,7 +171,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.26.0</p>
+  <p class="app-version">V1.27.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -219,8 +223,7 @@
     </section>
     <div id="filters">
       <label id="search-box" hidden>Buscar por título<input id="search" type="search" autocomplete="off" enterkeyhint="search"></label>
-      <label>Metacategoría<select id="meta"></select></label>
-      <label>Categoría<select id="category"></select></label>
+      <div id="metas" role="group" aria-labelledby="metas-label"><span id="metas-label">Ver solo</span></div>
       <div id="sort" role="group" aria-labelledby="sort-label">
         <span id="sort-label">Ordenar por</span>
         <button type="button" data-sort="category" aria-pressed="true">Categoría</button>
@@ -297,6 +300,7 @@ let metas = [], categories = [], tasks = [];
 const DEFAULT_SORTS = ["category"];
 let suggestions = []; // buzón de mejoras: solo lo carga el agente
 let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
+let meta = null; // metacategoría pulsada en "Ver solo"; null: se ven todas
 let expanded = false; // "Más" abre el buscador y, a Instinct, también los atajos de fecha
 const marked = new Set(); // tareas marcadas por Instinct para moverlas juntas
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
@@ -548,12 +552,17 @@ function paintWave(node, index, total) {
 const metaName = (id) => metas.find((m) => m.id === id)?.name ?? "";
 
 function renderFilters() {
-  fill($("meta"), [["", "Todas"], ...metas.map((m) => [String(m.id), m.name])]);
-  const meta = $("meta").value;
-  const visible = categories.filter((c) => !meta || String(c.metacategory_id) === meta);
-  const options = visible.map((c) => [String(c.id), meta ? c.name : `${c.name} (${metaName(c.metacategory_id)})`]);
-  if (!meta && tasks.some((t) => t.category_id == null)) options.push([NONE, "Sin categoría"]);
-  fill($("category"), [["", "Todas"], ...options]);
+  if (!metas.some((m) => m.id === meta)) meta = null; // la han borrado o se ha salido
+  $("metas").hidden = !metas.length;
+  const buttons = [...$("metas").querySelectorAll("button")];
+  metas.forEach((m, i) => { // se reaprovechan los botones para no perder el foco del teclado
+    const button = buttons[i] ?? $("metas").appendChild(el("button"));
+    button.type = "button";
+    button.textContent = m.name;
+    button.dataset.meta = m.id;
+    button.setAttribute("aria-pressed", m.id === meta);
+  });
+  buttons.slice(metas.length).forEach((button) => button.remove());
 }
 
 // El año solo se escribe si falta o ha pasado un año o más: así las fechas quedan cortas y sin dudas.
@@ -772,16 +781,13 @@ function render() {
   renderSorts();
   renderFilters();
   renderAgent();
-  const meta = $("meta").value, category = $("category").value;
   const byId = new Map(categories.map((c) => [c.id, c]));
   rankCategories();
   const words = plain($("search").value).split(/\s+/).filter(Boolean);
   const visible = tasks.filter((task) => {
     const title = plain(task.title);
     if (!words.every((word) => title.includes(word))) return false;
-    const cat = byId.get(task.category_id);
-    if (meta && String(cat?.metacategory_id) !== meta) return false;
-    return !category || (cat ? String(cat.id) : NONE) === category;
+    return meta === null || byId.get(task.category_id)?.metacategory_id === meta;
   }).sort(completed ? byCompletion : byAll);
   const shown = visible.length;
   // Cada etiqueta lleva el color que tiene la ola de su categoría.
@@ -814,7 +820,7 @@ function render() {
   const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
   else if (tasks.length && words.length) {
-    say(`Ninguna tarea ${kind} coincide con «${$("search").value.trim()}»${meta || category ? " en la categoría elegida" : ""}.`);
+    say(`Ninguna tarea ${kind} coincide con «${$("search").value.trim()}»${meta === null ? "" : ` en ${metaName(meta)}`}.`);
   } else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
 }
 
@@ -922,7 +928,7 @@ function setChat(number) {
 function logout() {
   $("detail").close();
   saveSession(null);
-  metas = []; categories = []; tasks = []; suggestions = [];
+  meta = null; metas = []; categories = []; tasks = []; suggestions = [];
   clearMarks();
   isAgent = false;
   setChat(null);
@@ -1007,8 +1013,13 @@ $("move").addEventListener("submit", async (event) => {
   if (ok) clearMarks();
   $("agent-message").scrollIntoView({ block: "center" }); // el resultado se lee arriba
 });
-$("meta").addEventListener("change", render);
-$("category").addEventListener("change", render);
+$("metas").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const id = Number(button.dataset.meta);
+  meta = meta === id ? null : id; // pulsar otra vez la misma quita el filtro
+  render();
+});
 $("sort").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;

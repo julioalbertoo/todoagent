@@ -2,7 +2,7 @@
 
 Lista de tareas que **escribe un agente (Instinct)** y **tú solo consultas**. Es como un tablón: Instinct cuelga las notas y tú las miras.
 
-- **`index.html`**: la web completa, en un solo archivo. Muestra las tareas pendientes, con filtros por metacategoría y categoría. Si entra Instinct, muestra además los formularios para gestionarlas.
+- **`index.html`**: la web completa, en un solo archivo. Muestra las tareas pendientes, con un botón por metacategoría para filtrarlas. Si entra Instinct, muestra además los formularios para gestionarlas.
 - **`INSTINCT.md`**: instrucciones para el agente, que usa la web como una persona.
 
 ## Base de datos
