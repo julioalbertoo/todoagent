@@ -11,7 +11,7 @@ Usa el esquema `todoagent` del proyecto Supabase de Muscledex.
 
 - `metacategories` → `categories` → `tasks`
 - `members`: quién puede entrar y con qué papel: `agent` (lee y escribe) o `viewer` (solo lee). Cada agente entra con su propio usuario y tiene su nombre en `agent_name`.
-- `tasks.detail`: detalle ampliado para los agentes. Solo se ve en el formulario de Instinct, no en la lista.
+- `tasks.detail`: detalle ampliado para los agentes. No sale en la lista: se lee en la ficha que se abre al pulsar el circulito del agente.
 - `tasks.created_by` y `tasks.updated_by`: qué agente creó la tarea y cuál hizo el último cambio. Los rellena la base de datos, no la web.
 
 Los permisos los aplica la base de datos (RLS), no la web. Las contraseñas las guarda cifradas Supabase Auth; no van en este repositorio.

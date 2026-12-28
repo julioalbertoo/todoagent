@@ -109,8 +109,10 @@
   .pills { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
   .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
-  .author { display: inline-flex; align-items: center; gap: .2rem; margin-left: .1rem; vertical-align: middle; color: color-mix(in srgb, var(--tone-ink) 25%, transparent); font-size: .625rem; }
+  /* Botón discreto: se ve pequeño, pero la zona que se pulsa mide 44px. */
+  .author { position: relative; display: inline-flex; align-items: center; gap: .2rem; min-height: 0; margin-left: .1rem; padding: 0; border: 0; border-radius: 12px; background: none; vertical-align: middle; color: color-mix(in srgb, var(--tone-ink) 25%, transparent); font-size: .625rem; }
   .author span { display: grid; place-items: center; width: 1.5em; height: 1.5em; border: 1px solid currentColor; border-radius: 50%; line-height: 1; }
+  .author::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; translate: -50% -50%; }
   .notes { margin: .15rem 0 0; font-size: .9rem; white-space: pre-wrap; }
   .due { display: block; margin-top: .15rem; font-size: .875rem; }
   /* Lo que vence hoy o ya venció va del amarillo del sol, igual de día que de noche. */
@@ -150,11 +152,22 @@
   #sea #export-copy { background: #fff; color: var(--sea); font-weight: 700; text-decoration: none; }
   #export-message { margin: 0; min-height: 1.4em; text-align: center; font-size: .9rem; }
   #sea :focus-visible { outline-color: #fff; }
+  /* Ficha de una tarea: se desplaza el texto y "Cerrar" queda siempre a la vista. */
+  #detail { width: min(36rem, 100% - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); overflow: hidden; }
+  #detail[open] { display: flex; flex-direction: column; }
+  #detail::backdrop { background: rgb(14 26 48 / .55); }
+  #detail-body { flex: 1; min-height: 0; padding: 1.25rem 1.25rem .5rem; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+  #detail-body:focus-visible { outline-offset: -3px; }
+  #detail h3 { margin: 1rem 0 .2rem; font-size: 1rem; color: var(--accent); }
+  #detail p { margin: .35rem 0 0; white-space: pre-wrap; }
+  #detail form { padding: .75rem 1.25rem 1.25rem; }
+  #detail form button { width: 100%; }
+  html:has(#detail[open]) { overflow: hidden; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.24.0</p>
+  <p class="app-version">V1.25.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -252,6 +265,13 @@
     <div class="actions"><button class="primary">Mover</button><button id="move-cancel" type="button">Desmarcar todas</button></div>
   </form>
 </main>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div id="detail-body" tabindex="0" role="region" aria-labelledby="detail-title">
+    <h2 id="detail-title"></h2>
+    <div id="detail-content"></div>
+  </div>
+  <form method="dialog"><button class="primary" autofocus>Cerrar</button></form>
+</dialog>
 
 <script type="module">
 // La clave publicable es pública por diseño: lo que protege los datos son las reglas RLS de la base de datos.
@@ -607,16 +627,50 @@ function movedPosition(task, items, step) {
 
 // Circulito con la inicial del agente que la creó y, si el último cambio es de otro, un lápiz y la suya.
 // Los nombres los pone la base de datos según quién haya entrado.
-function authorMark({ created_by: creator, updated_by: editor }) {
+// Al pulsarlo se abre la ficha de la tarea, con su detalle.
+const authorText = ({ created_by: creator, updated_by: editor }) =>
+  [creator && `Creada por ${creator}`, editor && editor !== creator && `Último cambio de ${editor}`].filter(Boolean).join(". ");
+function authorMark(task) {
+  const { created_by: creator, updated_by: editor } = task;
   const other = editor && editor !== creator;
-  const mark = el("span", null, "author");
-  mark.setAttribute("role", "img");
-  mark.title = [creator && `Creada por ${creator}`, other && `Último cambio de ${editor}`].filter(Boolean).join(". ");
-  mark.setAttribute("aria-label", mark.title);
+  const mark = el("button", null, "author");
+  mark.type = "button";
+  mark.dataset.id = task.id;
+  mark.title = `Ver detalle. ${authorText(task)}`;
+  mark.setAttribute("aria-label", `Ver detalle: ${task.title}. ${authorText(task)}`);
+  mark.setAttribute("aria-haspopup", "dialog");
+  mark.addEventListener("click", () => showDetail(task));
   if (creator) mark.append(el("span", creator.trim()[0].toUpperCase()));
   if (other) mark.append("✎", el("span", editor.trim()[0].toUpperCase()));
   return mark;
 }
+
+const dueDate = (task) => longDate(new Date(`${task.due_date}T00:00`));
+
+let detailId = null;
+function showDetail(task) {
+  detailId = task.id;
+  $("detail-title").textContent = task.title;
+  const facts = [
+    catTitle(categoryOf(task)),
+    `Prioridad ${["alta", "media", "baja"][task.priority - 1]}`,
+    task.due_date && `Fecha límite: ${dueDate(task)}`,
+    task.done && task.completed_at && `Completada el ${longDate(new Date(task.completed_at))}`,
+    authorText(task),
+  ].filter(Boolean);
+  $("detail-content").replaceChildren(
+    el("p", facts.join("\n"), "hint"),
+    ...(task.notes ? [el("h3", "Notas"), el("p", task.notes)] : []),
+    el("h3", "Detalle"),
+    task.detail ? el("p", task.detail) : el("p", "Esta tarea no tiene detalle.", "hint"),
+  );
+  $("detail").showModal();
+  $("detail-body").scrollTop = 0;
+}
+// Pulsar fuera de la ficha también la cierra.
+$("detail").addEventListener("click", (event) => { if (event.target === $("detail")) $("detail").close(); });
+// La lista puede haberse repintado mientras tanto: se vuelve al circulito de la misma tarea.
+$("detail").addEventListener("close", () => $("list").querySelector(`.author[data-id="${detailId}"]`)?.focus({ preventScroll: true }));
 
 function markBox(task) {
   const label = el("label", null, "mark");
@@ -668,8 +722,7 @@ function renderTask(task, items, chip) {
   if (task.notes) li.append(el("p", task.notes, "notes"));
   if (task.done && task.completed_at) li.append(el("span", `Completada el ${longDate(new Date(task.completed_at))}`, "due"));
   if (task.due_date && !dueToday) {
-    const [y, m, d] = task.due_date.split("-").map(Number);
-    const date = longDate(new Date(y, m - 1, d));
+    const date = dueDate(task);
     const late = !task.done && task.due_date < today();
     const text = late ? `Venció el ${date}` : `Fecha límite: ${date}`;
     li.append(el("span", text, late ? "due late" : "due"));
@@ -864,6 +917,7 @@ function setChat(number) {
   else $("chat").removeAttribute("href");
 }
 function logout() {
+  $("detail").close();
   saveSession(null);
   metas = []; categories = []; tasks = []; suggestions = [];
   clearMarks();
@@ -982,7 +1036,7 @@ document.addEventListener("visibilitychange", () => {
 // Si hay una versión nueva publicada, recarga la página; una sola vez por versión, para no entrar en bucle.
 const RELOADED = "todoagent_reloaded";
 async function updatePage() {
-  const busy = () => isAgent || $("email").value || $("password").value || document.activeElement === $("search");
+  const busy = () => isAgent || $("detail").open || $("email").value || $("password").value || document.activeElement === $("search");
   if (busy()) return;
   try {
     const res = await fetch(location.pathname, { cache: "reload" });

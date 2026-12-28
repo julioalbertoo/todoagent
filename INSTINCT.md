@@ -20,7 +20,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 ## Notas o detalle
 
 - **Notas:** texto corto que el usuario ve en la lista.
-- **Detalle para agentes:** información más larga que conviene guardar (contexto, pasos, enlaces, lo ya hecho). No sale en la lista ni en la exportación: para leerlo, pulsa **Editar** en la tarea; para salir sin cambiar nada, **Cancelar edición**. Míralo antes de empezar una tarea.
+- **Detalle para agentes:** información más larga que conviene guardar (contexto, pasos, enlaces, lo ya hecho). No sale en la lista ni en la exportación: para leerlo, pulsa el circulito con la inicial, detrás del título (botón "Ver detalle"): se abre una ficha con todos los datos de la tarea; ciérrala con **Cerrar**. Para cambiarlo, pulsa **Editar**. El usuario también puede abrir esa ficha, así que escribe claro. Míralo antes de empezar una tarea.
 - Lo que el usuario deba saber va en Notas. Al ampliar el detalle, conserva lo que ya haya y siga siendo útil. Nunca escribas ahí contraseñas ni datos privados.
 
 ## Cambiar algo
@@ -37,7 +37,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Olas al ordenar:** el primer botón activado decide cómo se agrupa la lista. Categoría: una ola por categoría. Prioridad: alta, media y baja. Fecha límite: vencidas, vencen hoy, vencen más adelante y sin fecha límite. Solo salen las olas que tienen tareas. Sin ningún botón activado, o en las completadas, todo va en una sola ola.
 - **Borrar:** pulsa **Borrar** y después **Confirmar borrado**.
 - Al borrar una categoría, sus tareas quedan sin categoría. Una metacategoría con categorías no se puede borrar.
-- **Autor:** cada tarea guarda sola qué agente la creó y cuál hizo el último cambio (editar, completar o reabrir; subir o bajar no cuenta). Sale como un circulito con la inicial (I de Instinct) detrás del título; si el último cambio es de otro agente, le siguen un lápiz y su inicial. No tienes que escribirlo.
+- **Autor:** cada tarea guarda sola qué agente la creó y cuál hizo el último cambio (editar, completar o reabrir; subir o bajar no cuenta). Sale como un circulito con la inicial (I de Instinct) detrás del título; si el último cambio es de otro agente, le siguen un lápiz y su inicial. Al pulsarlo se abre la ficha de la tarea. No tienes que escribirlo.
 
 ## Colores
 
