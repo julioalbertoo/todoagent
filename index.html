@@ -135,13 +135,19 @@
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
   #chat { position: fixed; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--card); color: var(--accent); }
-  #completed, #waves, #more { align-self: center; font-size: .875rem; }
+  #completed, #waves, #more, #export { align-self: center; font-size: .875rem; }
+  #export-box { display: grid; gap: .5rem; justify-items: center; margin-top: .5rem; padding-bottom: 3.5rem; } /* hueco para el botón de WhatsApp */
+  #export-box label { width: 100%; }
+  #export-label { color: #fff; font-size: .9rem; }
+  #export-text { height: 16rem; font-size: .9rem; resize: vertical; }
+  #sea #export-copy { background: #fff; color: var(--sea); font-weight: 700; text-decoration: none; }
+  #export-message { margin: 0; min-height: 1.4em; text-align: center; font-size: .9rem; }
   #sea :focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <p class="app-version">V1.21.2</p>
+  <p class="app-version">V1.22.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -225,6 +231,12 @@
       </div>
     </div>
     <button id="more" type="button" aria-expanded="false" aria-controls="search-box due-shortcuts" hidden>Más: buscar tarea</button>
+    <button id="export" type="button" aria-expanded="false" aria-controls="export-box" hidden>Exportar tareas a Markdown</button>
+    <div id="export-box" hidden>
+      <label><span id="export-label"></span><textarea id="export-text" readonly spellcheck="false"></textarea></label>
+      <button id="export-copy" type="button">Copiar</button>
+      <p id="export-message" role="status"></p>
+    </div>
   </footer>
 </main>
 
@@ -465,6 +477,8 @@ function show(loggedIn) {
   $("completed").hidden = !loggedIn || isAgent; // Instinct tiene su propio desplegable
   if ($("exit").hidden === loggedIn) askExit(false);
   $("exit").hidden = !loggedIn;
+  $("export").hidden = !loggedIn;
+  if (!loggedIn) showExport(false);
   showMore();
   if (!loggedIn) $("list").replaceChildren();
 }
@@ -691,11 +705,56 @@ function render() {
     return section;
   });
   $("list").replaceChildren(...sections);
+  fillExport();
   const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
   else if (tasks.length && words.length) {
     say(`Ninguna tarea ${kind} coincide con «${$("search").value.trim()}»${meta || category ? " en la categoría elegida" : ""}.`);
   } else say(tasks.length ? `No hay tareas ${kind}s con este filtro.` : `No tienes tareas ${kind}s.`);
+}
+
+// Todas las tareas cargadas (pendientes o completadas), sin contar los filtros ni el buscador:
+// por categoría y, dentro de cada una, por fecha límite y después por prioridad.
+function toMarkdown() {
+  const completed = $("state").value === "true";
+  const fullDate = (date) => date.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+  const lines = [completed ? "# Tareas completadas" : "# Tareas pendientes"];
+  const sorted = [...tasks].sort((a, b) =>
+    COMPARE.category(a, b) || COMPARE.date(a, b) || COMPARE.priority(a, b) || a.position - b.position || a.id - b.id);
+  let category;
+  for (const task of sorted) {
+    const title = WAVE.category(task);
+    if (title !== category) lines.push("", `## ${title}`, "");
+    category = title;
+    const details = [
+      task.due_date && `fecha límite: ${fullDate(new Date(`${task.due_date}T00:00`))}`,
+      `prioridad ${["alta", "media", "baja"][task.priority - 1]}`,
+      task.done && task.completed_at && `completada el ${fullDate(new Date(task.completed_at))}`,
+    ].filter(Boolean).join(", ");
+    lines.push(`- [${task.done ? "x" : " "}] ${task.title} (${details})`);
+    // Con sangría, las notas quedan dentro de su tarea.
+    if (task.notes) lines.push("", ...task.notes.split(/\r?\n/).map((line) => line.trim() && `  ${line}`), "");
+  }
+  if (!sorted.length) lines.push("", "No hay tareas.");
+  return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+}
+
+function showExport(open) {
+  $("export-box").hidden = !open;
+  $("export").setAttribute("aria-expanded", open);
+  $("export").textContent = open ? "Cerrar exportación" : "Exportar tareas a Markdown";
+  $("export-message").textContent = "";
+  $("export-text").value = "";
+  if (open) fillExport();
+}
+
+// Si las tareas cambian con el cuadro abierto, el texto se pone al día.
+function fillExport() {
+  const text = toMarkdown();
+  if ($("export-box").hidden || $("export-text").value === text) return;
+  $("export-label").textContent = `Todas las tareas ${$("state").value === "true" ? "completadas" : "pendientes"}, en Markdown`;
+  $("export-text").value = text;
+  $("export-message").textContent = "";
 }
 
 let turn = 0, loading = false, painted = "";
@@ -814,6 +873,20 @@ $("more").addEventListener("click", () => {
     $("search").value = "";
     render();
     $("more").focus();
+  }
+});
+$("export").addEventListener("click", () => {
+  showExport($("export-box").hidden);
+  if (!$("export-box").hidden) $("export-box").scrollIntoView({ block: "end" });
+});
+$("export-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("export-text").value);
+    $("export-message").textContent = "Copiado";
+  } catch { // el navegador no deja copiar: se deja el texto seleccionado
+    $("export-text").focus();
+    $("export-text").select();
+    $("export-message").textContent = "No se ha podido copiar solo. El texto está seleccionado: cópialo tú.";
   }
 });
 $("meta").addEventListener("change", render);
