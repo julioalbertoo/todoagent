@@ -154,7 +154,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.23.0</p>
+  <p class="app-version">V1.24.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -179,6 +179,7 @@
         </div>
         <p id="due-text" class="hint" role="status"></p>
         <label>Notas (opcional)<textarea name="notes" rows="2"></textarea></label>
+        <label>Detalle para agentes (opcional, no sale en la lista)<textarea name="detail" rows="4"></textarea></label>
         <div class="actions"><button class="primary">Crear tarea</button><button type="button" class="cancel" hidden>Cancelar edición</button></div>
       </form>
       <form id="category-form">
@@ -821,7 +822,7 @@ async function load({ quiet = false } = {}) {
       getAll("members?select=role,agent_whatsapp&order=user_id"),
       getAll("metacategories?select=id,name&order=name,id"),
       getAll("categories?select=id,name,metacategory_id&order=name,id"),
-      getAll(`tasks?select=id,title,notes,due_date,category_id,done,completed_at,priority,position,created_by,updated_by&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
+      getAll(`tasks?select=id,title,notes,detail,due_date,category_id,done,completed_at,priority,position,created_by,updated_by&done=is.${$("state").value}&order=due_date.asc.nullslast,id`),
     ]);
     const s = members[0]?.role === "agent"
       ? await getAll("suggestions?select=id,title,reason,status,reply&order=created_at.desc,id.desc") : [];

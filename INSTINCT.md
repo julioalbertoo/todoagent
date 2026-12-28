@@ -14,8 +14,14 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 2. **Mirar qué existe:** en "Metacategorías y categorías existentes". Reutiliza las que haya antes de crear otras.
 3. **Crear metacategoría:** formulario "Nueva metacategoría" → **Crear metacategoría**.
 4. **Crear categoría:** formulario "Nueva categoría", elige su metacategoría → **Crear categoría**.
-5. **Crear tarea:** formulario "Nueva tarea", con título, categoría, prioridad (alta, media o baja) y, si hace falta, fecha límite y notas → **Crear tarea**. Antes, búscala por su título para no duplicarla. Para la fecha, los botones **Hoy** y **Mañana** (salen al pulsar **Más**) rellenan el campo; debajo se lee la fecha elegida con palabras: compruébala antes de guardar.
+5. **Crear tarea:** formulario "Nueva tarea", con título, categoría, prioridad (alta, media o baja) y, si hace falta, fecha límite, notas y detalle → **Crear tarea**. Antes, búscala por su título para no duplicarla. Para la fecha, los botones **Hoy** y **Mañana** (salen al pulsar **Más**) rellenan el campo; debajo se lee la fecha elegida con palabras: compruébala antes de guardar.
 6. **Comprobar:** arriba de los formularios sale un mensaje, por ejemplo "Creada la tarea: Comprar leche". Si sale un error, no se ha guardado.
+
+## Notas o detalle
+
+- **Notas:** texto corto que el usuario ve en la lista.
+- **Detalle para agentes:** información más larga que conviene guardar (contexto, pasos, enlaces, lo ya hecho). No sale en la lista ni en la exportación: para leerlo, pulsa **Editar** en la tarea; para salir sin cambiar nada, **Cancelar edición**. Míralo antes de empezar una tarea.
+- Lo que el usuario deba saber va en Notas. Al ampliar el detalle, conserva lo que ya haya y siga siendo útil. Nunca escribas ahí contraseñas ni datos privados.
 
 ## Cambiar algo
 
@@ -25,7 +31,7 @@ Una **metacategoría** contiene **categorías**, y una categoría contiene **tar
 - **Buscar:** pulsa **Más** y escribe palabras del título en "Buscar por título"; la lista se filtra sola. Dan igual las mayúsculas, las tildes y el orden: "recoger libro" encuentra "Recoger el libro de la biblioteca". Solo busca en las tareas que se muestran (pendientes o completadas) y dentro de la metacategoría y categoría elegidas; para buscar en todas, déjalas en "Todas". Al terminar, vacía el campo para volver a ver la lista entera.
 - **Exportar:** el botón "Exportar tareas a Markdown", abajo del todo, muestra todas las tareas pendientes (o completadas, si son las que se muestran) en un texto, ordenadas por categoría, fecha límite y prioridad, sin contar los filtros. **Copiar** lo copia; **Cerrar exportación** lo oculta.
 - **Editar:** pulsa **Editar**, cambia los datos en el formulario y pulsa **Guardar cambios**.
-- **Mover de categoría (una o varias):** marca la casilla **Marcar** de cada tarea. Abajo sale una barra con cuántas llevas: elige la "Categoría de destino" y pulsa **Mover**. No cambia el título, la prioridad, la fecha ni las notas. Las marcas se conservan al filtrar o buscar, y la barra avisa si alguna no se ve; se pierden al recargar la página o al cambiar entre pendientes y completadas. **Desmarcar todas** las quita sin mover nada.
+- **Mover de categoría (una o varias):** marca la casilla **Marcar** de cada tarea. Abajo sale una barra con cuántas llevas: elige la "Categoría de destino" y pulsa **Mover**. No cambia el título, la prioridad, la fecha, las notas ni el detalle. Las marcas se conservan al filtrar o buscar, y la barra avisa si alguna no se ve; se pierden al recargar la página o al cambiar entre pendientes y completadas. **Desmarcar todas** las quita sin mover nada.
 - **Cambiar prioridad o fecha límite:** pulsa **Editar** en la tarea.
 - **Ordenar:** los botones "Ordenar por" (Categoría, Prioridad, Fecha límite) se activan y desactivan, y se pueden combinar. Con Categoría, salen antes las categorías con una fecha límite vencida o en los próximos 7 días y, después, las que tienen más tareas de prioridad alta; dentro de cada categoría, las tareas van de prioridad alta a baja, aunque Prioridad no esté activada. **Subir** y **Bajar** mueven una tarea entre las que empatan en los botones activados (con Categoría, también deben tener la misma prioridad). Para ordenar libremente toda la lista, desactiva los tres.
 - **Olas al ordenar:** el primer botón activado decide cómo se agrupa la lista. Categoría: una ola por categoría. Prioridad: alta, media y baja. Fecha límite: vencidas, vencen hoy, vencen más adelante y sin fecha límite. Solo salen las olas que tienen tareas. Sin ningún botón activado, o en las completadas, todo va en una sola ola.
