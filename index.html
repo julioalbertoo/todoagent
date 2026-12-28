@@ -27,7 +27,7 @@
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 1rem/1.4 Quicksand, "Trebuchet MS", system-ui, sans-serif; }
   /* Las franjas van de lado a lado; el contenido se queda en una columna centrada. */
   main { --side: max(1.25rem, calc((100% - 42rem) / 2)); flex: 1; display: flex; flex-direction: column; position: relative; padding-top: 1.25rem; overflow-x: clip; }
-  main > :not(#list, #sea, #chat) { margin-inline: var(--side); }
+  main > :not(#list, #sea, #chat, #move) { margin-inline: var(--side); }
   /* Un sol discreto con la versión en el centro. */
   .app-version { position: absolute; top: .75rem; right: 0; width: 3.25rem; height: 3.25rem; margin-block: 0; display: grid; place-items: center; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sun) 40%, transparent); font-size: .8rem; color: var(--on-sun); }
   h1 { margin: 0 0 1rem; font-size: 1.95rem; line-height: 1.1; font-weight: 700; color: var(--accent); }
@@ -132,6 +132,13 @@
   #due-text:empty { display: none; }
   .hint { margin: 0; color: var(--muted); font-size: .9rem; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  /* Casilla para mover varias tareas y barra que sale abajo al marcar alguna. */
+  .mark { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem 1rem; border-radius: 22px; background: var(--field); color: var(--ink); font-size: 1rem; cursor: pointer; }
+  .mark input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+  #move { position: sticky; bottom: 0; z-index: 3; display: grid; gap: .5rem; padding: .75rem var(--side) calc(.75rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--edge); }
+  #move p { margin: 0; font-weight: 700; }
+  #move .actions { margin-top: 0; }
+  main:has(#move:not([hidden])) #chat { display: none; }
   #exit { text-align: center; font-size: .875rem; }
   #sea button { background: none; text-decoration: underline; }
   #chat { position: fixed; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--card); color: var(--accent); }
@@ -147,7 +154,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.22.0</p>
+  <p class="app-version">V1.23.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -238,6 +245,11 @@
       <p id="export-message" role="status"></p>
     </div>
   </footer>
+  <form id="move" aria-label="Mover las tareas marcadas" hidden>
+    <p id="move-count" role="status"></p>
+    <label>Categoría de destino<select id="move-category" required></select></label>
+    <div class="actions"><button class="primary">Mover</button><button id="move-cancel" type="button">Desmarcar todas</button></div>
+  </form>
 </main>
 
 <script type="module">
@@ -265,6 +277,7 @@ const DEFAULT_SORTS = ["category"];
 let suggestions = []; // buzón de mejoras: solo lo carga el agente
 let sorts = DEFAULT_SORTS; // criterios pulsados: manda el primero que se pulsó
 let expanded = false; // "Más" abre el buscador y, a Instinct, también los atajos de fecha
+const marked = new Set(); // tareas marcadas por Instinct para moverlas juntas
 let isAgent = false; // solo decide qué se dibuja; quien manda de verdad son las reglas RLS
 
 function saveSession(data) {
@@ -433,8 +446,9 @@ function renderAgent() {
   $("agent").hidden = !isAgent;
   if (!isAgent) return;
   fill(FORMS.categories.form.elements.metacategory_id, [["", "Elige una"], ...metas.map((m) => [String(m.id), m.name])]);
-  fill(FORMS.tasks.form.elements.category_id, [["", "Sin categoría"],
-    ...categories.map((c) => [String(c.id), `${metaName(c.metacategory_id)} › ${c.name}`]).sort((a, b) => a[1].localeCompare(b[1], "es"))]);
+  const options = categories.map((c) => [String(c.id), catTitle(c)]).sort((a, b) => a[1].localeCompare(b[1], "es"));
+  fill(FORMS.tasks.form.elements.category_id, [["", "Sin categoría"], ...options]);
+  fill($("move-category"), [["", "Elige una"], ...options, [NONE, "Sin categoría"]]);
   let index = 0; // el mismo degradado, de arriba abajo
   const row = (table, item, label) => {
     const li = el("li");
@@ -603,6 +617,38 @@ function authorMark({ created_by: creator, updated_by: editor }) {
   return mark;
 }
 
+function markBox(task) {
+  const label = el("label", null, "mark");
+  const box = el("input");
+  box.type = "checkbox";
+  box.checked = marked.has(task.id);
+  box.dataset.id = task.id;
+  box.setAttribute("aria-label", `Marcar: ${task.title}`);
+  box.addEventListener("change", () => {
+    if (box.checked) marked.add(task.id); else marked.delete(task.id);
+    showMove();
+  });
+  label.append(box, "Marcar");
+  return label;
+}
+
+// Las marcas se conservan al filtrar o buscar; la barra avisa de las que no se ven.
+function showMove() {
+  for (const id of marked) if (!tasks.some((t) => t.id === id)) marked.delete(id);
+  const count = marked.size;
+  const hidden = count - $("list").querySelectorAll(".mark input:checked").length;
+  $("move").hidden = !isAgent || !count;
+  $("move-count").textContent = `${count === 1 ? "1 tarea marcada" : `${count} tareas marcadas`}${
+    hidden ? ` (${hidden} no se ${hidden === 1 ? "ve" : "ven"} con este filtro)` : ""}`;
+}
+
+function clearMarks() {
+  marked.clear();
+  for (const box of $("list").querySelectorAll(".mark input")) box.checked = false;
+  $("move").reset();
+  showMove();
+}
+
 // items: las tareas que se ven en su mismo bloque, ya ordenadas. chip: etiqueta de categoría, si hace falta.
 function renderTask(task, items, chip) {
   const li = el("li");
@@ -630,6 +676,7 @@ function renderTask(task, items, chip) {
   if (isAgent) {
     const actions = el("div", null, "actions");
     actions.append(
+      markBox(task),
       action(task.done ? "Reabrir" : "Completar", task.title, (button) =>
         change(button, `${task.done ? "Reabierta" : "Completada"}: ${task.title}`, "PATCH", `tasks?id=eq.${task.id}`, { done: !task.done })),
       action("Editar", task.title, () => setMode(FORMS.tasks, task)),
@@ -706,6 +753,7 @@ function render() {
   });
   $("list").replaceChildren(...sections);
   fillExport();
+  showMove();
   const kind = completed ? "completada" : "pendiente";
   if (shown) say(shown === 1 ? `1 tarea ${kind}` : `${shown} tareas ${kind}s`);
   else if (tasks.length && words.length) {
@@ -817,6 +865,7 @@ function setChat(number) {
 function logout() {
   saveSession(null);
   metas = []; categories = []; tasks = []; suggestions = [];
+  clearMarks();
   isAgent = false;
   setChat(null);
   $("agent").hidden = true;
@@ -888,6 +937,17 @@ $("export-copy").addEventListener("click", async () => {
     $("export-text").select();
     $("export-message").textContent = "No se ha podido copiar solo. El texto está seleccionado: cópialo tú.";
   }
+});
+$("move-cancel").addEventListener("click", clearMarks);
+$("move").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const select = $("move-category");
+  const count = marked.size;
+  const ok = await change($("move").querySelector(".primary"),
+    `${count === 1 ? "Movida 1 tarea" : `Movidas ${count} tareas`} a: ${select.selectedOptions[0].text}`,
+    "PATCH", `tasks?id=in.(${[...marked]})`, { category_id: select.value === NONE ? null : Number(select.value) });
+  if (ok) clearMarks();
+  $("agent-message").scrollIntoView({ block: "center" }); // el resultado se lee arriba
 });
 $("meta").addEventListener("change", render);
 $("category").addEventListener("change", render);
