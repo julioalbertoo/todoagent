@@ -167,7 +167,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.25.0</p>
+  <p class="app-version">V1.26.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -592,10 +592,13 @@ function compareUrgency(x, y) {
   return a.soon.localeCompare(b.soon) || b.high - a.high || a.next.localeCompare(b.next);
 }
 
+// Lo de la metacategoría "Instinct" son cosas suyas: va siempre abajo del todo, aunque sea urgente.
+const isInstinct = (cat) => !!cat && plain(metaName(cat.metacategory_id)).trim() === "instinct";
+
 const COMPARE = {
-  category: (a, b) => { // las tareas sin categoría, al final
+  category: (a, b) => { // al final, las tareas sin categoría y, después, las de Instinct
     const x = categoryOf(a), y = categoryOf(b);
-    return !x - !y || (x && x !== y && compareUrgency(x, y)) || catTitle(x).localeCompare(catTitle(y), "es");
+    return isInstinct(x) - isInstinct(y) || !x - !y || (x && x !== y && compareUrgency(x, y)) || catTitle(x).localeCompare(catTitle(y), "es");
   },
   priority: (a, b) => a.priority - b.priority,
   date: (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"),

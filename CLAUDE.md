@@ -30,6 +30,7 @@
 
 - Mediterráneo, minimalista y pastel; el azul cobalto es el único color intenso. Cabecera discreta, con un sol pálido arriba a la derecha y la versión en su centro.
 - Toda lista va en olas. El primer botón de "Ordenar por" decide los grupos: por categoría, por prioridad (alta, media, baja) o por fecha límite (vencidas, hoy, más adelante, sin fecha). Sin botones, y en las completadas, una sola ola.
+- Al agrupar por categoría (y al exportar), la metacategoría "Instinct" va siempre abajo del todo, incluso después de "Sin categoría" y aunque tenga tareas urgentes.
 - Cada grupo es una franja de lado a lado separada por olas; la página termina en el mar cobalto, donde están "Salir", "Más" y, abajo del todo, "Exportar tareas a Markdown". "Más" abre el buscador y, a Instinct, también los atajos "Hoy" y "Mañana". Empieza cerrado.
 - "Exportar tareas a Markdown" muestra el texto con un botón "Copiar": todas las tareas de la vista (pendientes o completadas), sin contar filtros ni buscador, por categoría, fecha límite y prioridad, en ese orden.
 - Instinct puede marcar varias tareas y moverlas juntas de categoría: la barra solo sale, pegada abajo, cuando hay alguna marcada.
