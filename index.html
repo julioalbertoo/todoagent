@@ -47,8 +47,8 @@
   #filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(8rem, 40%), 100%), 1fr)); gap: .75rem; }
   #search-box { grid-column: 1 / -1; }
   #search { appearance: none; }
-  #metas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
-  #metas button { max-width: 100%; padding: .5rem .9rem; border-color: var(--edge); font-size: .875rem; overflow-wrap: anywhere; }
+  #metas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem; }
+  #metas button { flex: 1 0 auto; max-width: 100%; padding: .5rem .2rem; border-color: var(--edge); font-size: .8rem; overflow-wrap: anywhere; }
   #sort { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(5.4rem, 28%), 100%), 1fr)); gap: .25rem .5rem; }
   #sort-label { grid-column: 1 / -1; }
   #metas-label { width: 100%; }
@@ -171,7 +171,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.27.0</p>
+  <p class="app-version">V1.27.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
