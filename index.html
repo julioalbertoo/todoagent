@@ -110,6 +110,11 @@
   li { padding: .65rem 0; overflow-wrap: anywhere; }
   .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem .75rem; }
   .title { flex: 1 1 8rem; min-width: 0; }
+  #list li { cursor: pointer; }
+  #list .actions { cursor: default; }
+  /* Aviso breve al copiar una tarea: sale arriba, a la vista aunque se haya bajado por la lista. */
+  #copied { position: fixed; z-index: 4; top: calc(1rem + env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); margin: 0; padding: .6rem 1.25rem; border-radius: 22px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-align: center; pointer-events: none; }
+  #copied:empty { padding: 0; }
   .pills { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
   .priority { flex: none; padding: .1rem .65rem; border-radius: 12px; border: 1px solid currentColor; color: var(--pill-line); font-size: .85rem; font-weight: 700; }
   .priority.high { background: var(--pill); border-color: var(--pill); color: #fff; }
@@ -171,7 +176,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.27.1</p>
+  <p class="app-version">V1.28.0</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -268,6 +273,7 @@
     <div class="actions"><button class="primary">Mover</button><button id="move-cancel" type="button">Desmarcar todas</button></div>
   </form>
 </main>
+<p id="copied" role="status"></p>
 <dialog id="detail" aria-labelledby="detail-title">
   <div id="detail-body" tabindex="0" role="region" aria-labelledby="detail-title">
     <h2 id="detail-title"></h2>
@@ -716,11 +722,40 @@ function clearMarks() {
   showMove();
 }
 
+// Pulsar una tarea copia su título y sus notas. Los botones y las casillas siguen a lo suyo.
+let copiedTimer;
+async function copyTask(task) {
+  let text = "Tarea copiada";
+  try {
+    await navigator.clipboard.writeText([task.title, task.notes].filter(Boolean).join("\n"));
+  } catch {
+    text = "No se ha podido copiar. Mantén pulsado el texto para seleccionarlo.";
+  }
+  clearTimeout(copiedTimer);
+  $("copied").textContent = text;
+  copiedTimer = setTimeout(() => { $("copied").textContent = ""; }, 2500);
+}
+
 // items: las tareas que se ven en su mismo bloque, ya ordenadas. chip: etiqueta de categoría, si hace falta.
 function renderTask(task, items, chip) {
   const li = el("li");
   const row = el("div", null, "row");
-  const title = el("span", task.title, "title");
+  const title = el("span", null, "title");
+  // No es un <button> para que un título largo se parta en líneas con el circulito justo detrás.
+  const copy = el("span", task.title);
+  copy.tabIndex = 0;
+  copy.setAttribute("role", "button");
+  copy.setAttribute("aria-label", `Copiar: ${task.title}`);
+  copy.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    copyTask(task);
+  });
+  title.append(copy);
+  li.addEventListener("click", (event) => {
+    if (event.target.closest("button, .actions") || !getSelection().isCollapsed) return; // o está seleccionando texto
+    copyTask(task);
+  });
   if (task.created_by || task.updated_by) title.append(" ", authorMark(task));
   row.append(title);
   const pills = el("div", null, "pills");

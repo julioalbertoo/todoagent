@@ -39,6 +39,7 @@
 - Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas; baja, solo contorno azul.
 - El autor de cada tarea es un circulito discreto con la inicial del agente, detrás del título; si el último cambio es de otro, un lápiz y su inicial. El nombre completo va en `title` y `aria-label`. Letra y borde van igual de transparentes (25 %) por decisión del usuario: es la única excepción al contraste de 4,5:1.
 - Al pulsar ese circulito se abre la ficha de la tarea (`<dialog>`, para todos): categoría, prioridad, fechas, autor, notas y detalle. Es solo de lectura; se cierra con "Cerrar", Escape o pulsando fuera.
+- Pulsar una tarea (fuera de sus botones) copia su título y sus notas, para todos; un aviso breve arriba lo confirma.
 - "Vence hoy" es una etiqueta a la derecha, junto a la de prioridad. Lo que vence hoy o ya venció va en amarillo sol con letras azul marino; nada de marrones ni rojos.
 - El color de cada ola depende de su posición, no de su categoría: de turquesa claro arriba a azul hondo abajo, en pasos suaves y sin saltos. Solo azules y turquesas.
 - Las etiquetas de categoría (siempre que no se agrupe por categoría) llevan el mismo color que la ola de su categoría. Debe leerse bien en modo claro y oscuro.
