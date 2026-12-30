@@ -36,7 +36,7 @@
 - "Exportar tareas a Markdown" muestra el texto con un botón "Copiar": todas las tareas de la vista (pendientes o completadas), sin contar filtros ni buscador, por categoría, fecha límite y prioridad, en ese orden.
 - Instinct puede marcar varias tareas y moverlas juntas de categoría: la barra solo sale, pegada abajo, cuando hay alguna marcada.
 - La ola de un grupo va rápida si tiene alguna tarea pendiente de prioridad alta; el resto, despacio. Si alguna tarea pendiente tiene fecha límite, su ola rompe, con la cresta cayendo y otra ola suave y translúcida detrás (clase `dated`); siempre silueta lisa, sin espuma ni trazos. Todas avanzan hacia la derecha. Sin movimiento si el dispositivo pide reducirlo.
-- Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas; baja, solo contorno azul.
+- Etiquetas de prioridad opuestas: alta, azul lleno con letras blancas (en oscuro, con borde claro para que no se funda con la ola); baja, solo contorno azul.
 - El autor de cada tarea es un circulito discreto con la inicial del agente, detrás del título; si el último cambio es de otro, un lápiz y su inicial. El nombre completo va en `title` y `aria-label`. Letra y borde van igual de transparentes (25 %) por decisión del usuario: es la única excepción al contraste de 4,5:1.
 - Al pulsar ese circulito se abre la ficha de la tarea (`<dialog>`, para todos): categoría, prioridad, fechas, autor, notas y detalle. Es solo de lectura; se cierra con "Cerrar", Escape o pulsando fuera.
 - Pulsar una tarea (fuera de sus botones) copia su título y sus notas, para todos; un aviso breve arriba lo confirma.
