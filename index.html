@@ -13,12 +13,12 @@
   :root {
     --bg: #fff; --card: #fff; --field: #eff4fb; --ink: #1a3566; --muted: #43567a; --edge: #7a8fb3; --line: #d5e0f0;
     --accent: #1b4fb0; --on-accent: #fff; --sea: #1b4fb0; --late: #a8321f;
-    --pill: #1b4fb0; --pill-line: #143c88; --sun: #fdeebb; --on-sun: #6b4e00;
+    --pill: #1b4fb0; --pill-line: #0c2b69; --sun: #fdeebb; --on-sun: #6b4e00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0e1a30; --card: #15233d; --field: #1b2c4a; --ink: #eaf1fc; --muted: #b4c4de; --edge: #6d87b3; --line: #2c4166;
-      --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #1b4fb0; --late: #ffab9c;
+      --accent: #8fb8f5; --on-accent: #0c1a33; --sea: #2459c4; --late: #ffab9c;
       --pill: #2f68d8; --pill-line: #cfe0ff; --sun: #3b3a35; --on-sun: #f6e3a6;
     }
   }
@@ -100,7 +100,8 @@
   @media (prefers-color-scheme: dark) {
     .band, .chip { --tone: var(--tone-dark); --tone-ink: var(--ink-dark); }
   }
-  .band { background: var(--tone); }
+  .band { background: var(--tone); color: var(--tone-ink); }
+  .band :focus-visible { outline-color: var(--tone-ink); }
   .band h2, .band .notes, .band .due { color: var(--tone-ink); }
   .band li + li { border-top: 1px solid color-mix(in srgb, var(--tone-ink) 18%, transparent); }
   #sea { flex: 1; min-height: 9rem; margin-top: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); background: var(--sea); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -176,7 +177,7 @@
 </head>
 <body>
 <main>
-  <p class="app-version">V1.28.0</p>
+  <p class="app-version">V1.28.1</p>
   <form id="login" hidden>
     <h1>Mis tareas</h1>
     <label>Usuario (correo)<input id="email" type="email" autocomplete="username" required></label>
@@ -542,16 +543,19 @@ function fill(select, options) {
   select.value = options.some(([value]) => value === previous) ? previous : "";
 }
 
-// Olas y etiquetas: de la orilla turquesa (arriba) al azul hondo (abajo), en pasos iguales sean cuantas sean.
+// Olas y etiquetas: de la orilla turquesa (arriba) al azul hondo (abajo), en pasos iguales.
+// Se reparte toda la gama entre las olas que haya, para que cada una se distinga de la vecina;
+// con pocas, el paso tiene un tope para que no haya saltos bruscos.
 function paintWave(node, index, total) {
-  const depth = (index + 1) / (total + 1);
+  const step = Math.min(.3, 1 / Math.max(1, total - 1));
+  const depth = .5 + (index - (total - 1) / 2) * step;
   const mix = (from, to) => (from + (to - from) * depth).toFixed(3);
-  const hue = mix(185, 262);
-  node.style.setProperty("--tone-light", `oklch(${mix(.97, .74)} ${mix(.035, .1)} ${hue})`);
+  const hue = mix(200, 262);
+  node.style.setProperty("--tone-light", `oklch(${mix(.96, .69)} ${mix(.04, .13)} ${hue})`);
   // De noche el turquesa oscuro parece verde: se empieza más cerca del azul.
-  node.style.setProperty("--tone-dark", `oklch(${mix(.27, .42)} ${mix(.045, .12)} ${mix(212, 260)})`);
-  node.style.setProperty("--ink-light", `oklch(.3 .08 ${hue})`);
-  node.style.setProperty("--ink-dark", `oklch(.93 .04 ${mix(212, 260)})`);
+  node.style.setProperty("--tone-dark", `oklch(${mix(.25, .43)} ${mix(.045, .13)} ${mix(228, 262)})`);
+  node.style.setProperty("--ink-light", `oklch(.26 .09 262)`);
+  node.style.setProperty("--ink-dark", `oklch(.93 .04 ${mix(228, 262)})`);
   return node;
 }
 

@@ -41,6 +41,6 @@
 - Al pulsar ese circulito se abre la ficha de la tarea (`<dialog>`, para todos): categoría, prioridad, fechas, autor, notas y detalle. Es solo de lectura; se cierra con "Cerrar", Escape o pulsando fuera.
 - Pulsar una tarea (fuera de sus botones) copia su título y sus notas, para todos; un aviso breve arriba lo confirma.
 - "Vence hoy" es una etiqueta a la derecha, junto a la de prioridad. Lo que vence hoy o ya venció va en amarillo sol con letras azul marino; nada de marrones ni rojos.
-- El color de cada ola depende de su posición, no de su categoría: de turquesa claro arriba a azul hondo abajo, en pasos suaves y sin saltos. Solo azules y turquesas.
+- El color de cada ola depende de su posición, no de su categoría: de turquesa claro arriba a azul hondo abajo, en pasos claros pero sin saltos (se reparte toda la gama entre las olas que haya, para que cada una se distinga de la vecina). Solo azules y turquesas.
 - Las etiquetas de categoría (siempre que no se agrupe por categoría) llevan el mismo color que la ola de su categoría. Debe leerse bien en modo claro y oscuro.
 - Accesibilidad: textos con contraste de al menos 4,5:1 en todos los tonos, campos con borde de 3:1, botones de 44px, letra al 200 % sin cortes, y "Parar las olas" siempre disponible. Lo que dicen las olas tiene que estar también escrito.
